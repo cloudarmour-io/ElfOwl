@@ -879,18 +879,23 @@ func (c *Client) IsRBACAPIEnabled(ctx context.Context) bool {
 		return c.rbacMemo.enabled
 	}
 
+	// ANCHOR: RBAC probe fail-open before first discovery - Fix: CIS_5.1.1 false positives - Nov 28, 2026
+	// Until discovery succeeds once, assume RBAC is enabled (default on modern clusters).
+	// Failing closed here made CIS_5.1.1 (CRITICAL) fire on every pod check during startup or
+	// API outages, emitting signed false-positive evidence. Callers log an "unverified" warning
+	// via HasSuccessfulRBACProbe() while this fallback is in effect.
 	if err := c.waitForAPIBudget(ctx); err != nil {
 		if c.rbacMemo.checked {
 			return c.rbacMemo.enabled
 		}
-		return false
+		return true
 	}
 	groups, err := c.serverGroups()
 	if err != nil {
 		if c.rbacMemo.checked {
 			return c.rbacMemo.enabled
 		}
-		return false
+		return true
 	}
 
 	enabled := hasAPIGroup(groups, "rbac.authorization.k8s.io")
