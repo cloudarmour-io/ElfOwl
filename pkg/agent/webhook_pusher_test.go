@@ -27,6 +27,17 @@ import (
 
 func nopLogger() *zap.Logger { return zap.NewNop() }
 
+// ANCHOR: Test pusher constructor helper - Fix: NewWebhookPusher returns error - Nov 28, 2026
+// NewWebhookPusher now validates TLS material and returns an error; tests fail fast on it.
+func mustNewWebhookPusher(t *testing.T, cfg WebhookConfig, clusterID, nodeName string) *WebhookPusher {
+	t.Helper()
+	p, err := NewWebhookPusher(cfg, clusterID, nodeName, nopLogger())
+	if err != nil {
+		t.Fatalf("NewWebhookPusher: %v", err)
+	}
+	return p
+}
+
 // minimalCfg returns a WebhookConfig with safe non-zero values pointing at url.
 func minimalCfg(url string) WebhookConfig {
 	return WebhookConfig{
@@ -87,7 +98,7 @@ func TestWebhookPusherAllSixEventTypes(t *testing.T) {
 	srv, getBatches := collectServer(t)
 	defer srv.Close()
 
-	p := NewWebhookPusher(minimalCfg(srv.URL), "test-cluster", "elf-owl-dev", nopLogger())
+	p := mustNewWebhookPusher(t, minimalCfg(srv.URL), "test-cluster", "elf-owl-dev")
 	p.Start(t.Context())
 
 	eventTypes := []string{
@@ -137,7 +148,7 @@ func TestWebhookPusherEventFieldsPopulated(t *testing.T) {
 	srv, getBatches := collectServer(t)
 	defer srv.Close()
 
-	p := NewWebhookPusher(minimalCfg(srv.URL), "prod-cluster", "elf-owl-dev", nopLogger())
+	p := mustNewWebhookPusher(t, minimalCfg(srv.URL), "prod-cluster", "elf-owl-dev")
 	p.Start(t.Context())
 
 	ev := enrichedEvent("process_execution")
@@ -187,7 +198,7 @@ func TestWebhookPusherStartIdempotent(t *testing.T) {
 	srv, getBatches := collectServer(t)
 	defer srv.Close()
 
-	p := NewWebhookPusher(minimalCfg(srv.URL), "c", "n", nopLogger())
+	p := mustNewWebhookPusher(t, minimalCfg(srv.URL), "c", "n")
 	p.Start(t.Context())
 	p.Start(t.Context()) // second call must be a no-op
 	p.Start(t.Context()) // third call must be a no-op
@@ -209,7 +220,7 @@ func TestWebhookPusherStopIdempotent(t *testing.T) {
 	srv, _ := collectServer(t)
 	defer srv.Close()
 
-	p := NewWebhookPusher(minimalCfg(srv.URL), "c", "n", nopLogger())
+	p := mustNewWebhookPusher(t, minimalCfg(srv.URL), "c", "n")
 	p.Start(t.Context())
 	p.Stop()
 
@@ -232,7 +243,7 @@ func TestWebhookPusherZeroFlushIntervalClamped(t *testing.T) {
 	cfg.Timeout = 0
 
 	// Must not panic.
-	p := NewWebhookPusher(cfg, "c", "n", nopLogger())
+	p := mustNewWebhookPusher(t, cfg, "c", "n")
 	p.Start(t.Context())
 	p.Stop()
 
@@ -253,7 +264,7 @@ func TestWebhookPusherDrainOnStop(t *testing.T) {
 
 	cfg := minimalCfg(srv.URL)
 	cfg.FlushInterval = 10 * time.Minute // prevent ticker flush; only drain-on-Stop fires
-	p := NewWebhookPusher(cfg, "c", "n", nopLogger())
+	p := mustNewWebhookPusher(t, cfg, "c", "n")
 	p.Start(t.Context())
 
 	const n = 5
@@ -280,7 +291,7 @@ func TestWebhookPusherBatchSizeFlush(t *testing.T) {
 	cfg := minimalCfg(srv.URL)
 	cfg.BatchSize = 3
 	cfg.FlushInterval = 10 * time.Minute
-	p := NewWebhookPusher(cfg, "c", "n", nopLogger())
+	p := mustNewWebhookPusher(t, cfg, "c", "n")
 	p.Start(t.Context())
 
 	for i := 0; i < 3; i++ {
@@ -416,7 +427,7 @@ func TestWebhookPusherTLSCertFieldsInJSON(t *testing.T) {
 	srv, getBatches := collectServer(t)
 	defer srv.Close()
 
-	p := NewWebhookPusher(minimalCfg(srv.URL), "c", "n", nopLogger())
+	p := mustNewWebhookPusher(t, minimalCfg(srv.URL), "c", "n")
 	p.Start(t.Context())
 
 	ev := enrichedEvent("tls_client_hello")
@@ -476,7 +487,7 @@ func TestWebhookPusherViolationsForwarded(t *testing.T) {
 	srv, getBatches := collectServer(t)
 	defer srv.Close()
 
-	p := NewWebhookPusher(minimalCfg(srv.URL), "c", "n", nopLogger())
+	p := mustNewWebhookPusher(t, minimalCfg(srv.URL), "c", "n")
 	p.Start(t.Context())
 
 	violations := []*rules.Violation{
@@ -523,7 +534,7 @@ func TestWebhookPusherHandles4xx(t *testing.T) {
 	cfg := minimalCfg(srv.URL)
 	cfg.BatchSize = 1      // flush immediately on each send
 	cfg.FlushInterval = 10 * time.Minute
-	p := NewWebhookPusher(cfg, "c", "n", nopLogger())
+	p := mustNewWebhookPusher(t, cfg, "c", "n")
 	p.Start(t.Context())
 
 	p.Send(enrichedEvent("dns_query"), nil)   // first POST → 422

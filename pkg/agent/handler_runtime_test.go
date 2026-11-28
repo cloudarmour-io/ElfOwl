@@ -97,6 +97,12 @@ func (m *runtimeMockMetrics) RecordK8sLookupFailedDiscarded() {
 
 func (m *runtimeMockMetrics) SetEventsBuffered(count int) {}
 
+// ANCHOR: Mock push metrics - Fix: MetricsRecorder gained push methods - Nov 28, 2026
+// No-op implementations so the mock satisfies the extended MetricsRecorder interface.
+func (m *runtimeMockMetrics) RecordPushSuccess()                {}
+func (m *runtimeMockMetrics) RecordPushFailure()                {}
+func (m *runtimeMockMetrics) RecordPushLatency(seconds float64) {}
+
 type handlerSpec struct {
 	name      string
 	eventType string
