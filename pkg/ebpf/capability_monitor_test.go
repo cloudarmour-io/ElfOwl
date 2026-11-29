@@ -310,7 +310,7 @@ func TestCapabilityReaderError(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 
 	mockReader := NewMockReader()
-	mockReader.readError = ErrSimulated
+	mockReader.SetReadError(ErrSimulated)
 	programSet := NewMockProgramSet(mockReader)
 	monitor := NewCapabilityMonitor(programSet, logger)
 

@@ -305,7 +305,7 @@ func TestNetworkReaderError(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 
 	mockReader := NewMockReader()
-	mockReader.readError = ErrSimulated
+	mockReader.SetReadError(ErrSimulated)
 	programSet := NewMockProgramSet(mockReader)
 	monitor := NewNetworkMonitor(programSet, logger, 100, nil, nil)
 

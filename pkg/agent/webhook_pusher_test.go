@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"os"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -65,9 +66,15 @@ func enrichedEvent(eventType string) *enrichment.EnrichedEvent {
 // collectBatches starts an httptest.Server that collects every JSON batch it
 // receives and returns the server together with a function that drains collected
 // batches. The server accepts N requests then stops accepting.
+// ANCHOR: Thread-safe batch collection - Fix: data race under -race - Nov 29, 2026
+// The handler runs on server goroutines while tests poll batches(); guard the slice
+// with a mutex and return a copy so `go test -race` (and `make test`) passes.
 func collectServer(t *testing.T) (srv *httptest.Server, batches func() [][]WebhookEvent) {
 	t.Helper()
-	var collected [][]WebhookEvent
+	var (
+		mu        sync.Mutex
+		collected [][]WebhookEvent
+	)
 	srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		body, err := io.ReadAll(r.Body)
 		if err != nil {
@@ -81,10 +88,16 @@ func collectServer(t *testing.T) (srv *httptest.Server, batches func() [][]Webho
 			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
+		mu.Lock()
 		collected = append(collected, batch)
+		mu.Unlock()
 		w.WriteHeader(http.StatusOK)
 	}))
-	return srv, func() [][]WebhookEvent { return collected }
+	return srv, func() [][]WebhookEvent {
+		mu.Lock()
+		defer mu.Unlock()
+		return append([][]WebhookEvent(nil), collected...)
+	}
 }
 
 // -----------------------------------------------------------------------

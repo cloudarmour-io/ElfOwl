@@ -257,7 +257,7 @@ func TestMockReaderErrorHandling(t *testing.T) {
 	reader := NewMockReader([]byte{1, 2, 3})
 
 	// Simulate read error
-	reader.readError = ErrSimulated
+	reader.SetReadError(ErrSimulated)
 
 	_, err := reader.Read()
 	if err == nil {

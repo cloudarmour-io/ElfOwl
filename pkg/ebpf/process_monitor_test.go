@@ -288,7 +288,7 @@ func TestProcessReaderError(t *testing.T) {
 
 	// Create reader that returns error
 	mockReader := NewMockReader()
-	mockReader.readError = ErrSimulated
+	mockReader.SetReadError(ErrSimulated)
 	programSet := NewMockProgramSet(mockReader)
 	monitor := NewProcessMonitor(programSet, logger)
 

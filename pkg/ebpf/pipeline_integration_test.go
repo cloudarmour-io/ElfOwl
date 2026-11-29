@@ -435,7 +435,7 @@ func TestPipelineErrorRecovery(t *testing.T) {
 
 	// Create monitor with error-returning reader
 	mockReader := NewMockReader()
-	mockReader.readError = ErrSimulated
+	mockReader.SetReadError(ErrSimulated)
 
 	monitor := NewProcessMonitor(NewMockProgramSet(mockReader), logger)
 
@@ -453,7 +453,7 @@ func TestPipelineErrorRecovery(t *testing.T) {
 	}
 
 	// Clear error and resume
-	mockReader.readError = nil
+	mockReader.SetReadError(nil)
 
 	// Monitor should recover
 	time.Sleep(50 * time.Millisecond)

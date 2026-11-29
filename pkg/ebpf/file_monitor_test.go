@@ -341,7 +341,7 @@ func TestFileReaderError(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 
 	mockReader := NewMockReader()
-	mockReader.readError = ErrSimulated
+	mockReader.SetReadError(ErrSimulated)
 	programSet := NewMockProgramSet(mockReader)
 	monitor := NewFileMonitor(programSet, logger, 100, nil, nil)
 

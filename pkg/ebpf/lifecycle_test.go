@@ -379,7 +379,7 @@ func TestMonitorErrorRecovery(t *testing.T) {
 	defer monitor.Stop()
 
 	// Inject error into reader
-	mockReader.readError = ErrSimulated
+	mockReader.SetReadError(ErrSimulated)
 
 	// Monitor should keep running despite read errors
 	time.Sleep(100 * time.Millisecond)
@@ -389,7 +389,7 @@ func TestMonitorErrorRecovery(t *testing.T) {
 	}
 
 	// Clear error
-	mockReader.readError = nil
+	mockReader.SetReadError(nil)
 
 	// Monitor should continue normally
 	time.Sleep(50 * time.Millisecond)

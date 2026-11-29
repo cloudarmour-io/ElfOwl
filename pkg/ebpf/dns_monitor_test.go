@@ -305,7 +305,7 @@ func TestDNSReaderError(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 
 	mockReader := NewMockReader()
-	mockReader.readError = ErrSimulated
+	mockReader.SetReadError(ErrSimulated)
 	programSet := NewMockProgramSet(mockReader)
 	monitor := NewDNSMonitor(programSet, logger)
 
