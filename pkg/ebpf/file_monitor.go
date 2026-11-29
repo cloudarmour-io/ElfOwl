@@ -73,19 +73,21 @@ func (fm *FileMonitor) filePathAllowed(path string) bool {
 
 // Start begins monitoring file access events
 func (fm *FileMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	fm.mu.Lock()
 	if fm.started {
 		fm.mu.Unlock()
 		return fmt.Errorf("file monitor already started")
 	}
-	fm.started = true
-	fm.mu.Unlock()
-
 	if fm.programSet == nil {
+		fm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
-
+	fm.started = true
 	fm.wg.Add(1)
+	fm.mu.Unlock()
 	go fm.eventLoop(ctx)
 
 	fm.logger.Info("file monitor started")

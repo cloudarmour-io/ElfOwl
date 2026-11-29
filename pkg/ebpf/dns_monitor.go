@@ -42,19 +42,21 @@ func NewDNSMonitor(programSet *ProgramSet, logger *zap.Logger) *DNSMonitor {
 
 // Start begins monitoring DNS query events
 func (dm *DNSMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	dm.mu.Lock()
 	if dm.started {
 		dm.mu.Unlock()
 		return fmt.Errorf("dns monitor already started")
 	}
-	dm.started = true
-	dm.mu.Unlock()
-
 	if dm.programSet == nil {
+		dm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
-
+	dm.started = true
 	dm.wg.Add(1)
+	dm.mu.Unlock()
 	go dm.eventLoop(ctx)
 
 	dm.logger.Info("dns monitor started")

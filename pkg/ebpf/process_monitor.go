@@ -41,19 +41,21 @@ func NewProcessMonitor(programSet *ProgramSet, logger *zap.Logger) *ProcessMonit
 
 // Start begins monitoring process execution events
 func (pm *ProcessMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	pm.mu.Lock()
 	if pm.started {
 		pm.mu.Unlock()
 		return fmt.Errorf("process monitor already started")
 	}
-	pm.started = true
-	pm.mu.Unlock()
-
 	if pm.programSet == nil {
+		pm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
-
+	pm.started = true
 	pm.wg.Add(1)
+	pm.mu.Unlock()
 	go pm.eventLoop(ctx)
 
 	pm.logger.Info("process monitor started")

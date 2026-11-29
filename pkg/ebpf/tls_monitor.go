@@ -60,17 +60,21 @@ func NewTLSMonitor(programSet *ProgramSet, logger *zap.Logger, chanSize int) *TL
 }
 
 func (tm *TLSMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	tm.mu.Lock()
 	if tm.started {
 		tm.mu.Unlock()
 		return fmt.Errorf("tls monitor already started")
 	}
-	tm.started = true
-	tm.mu.Unlock()
 	if tm.programSet == nil {
+		tm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
+	tm.started = true
 	tm.wg.Add(1)
+	tm.mu.Unlock()
 	go tm.eventLoop(ctx)
 	return nil
 }

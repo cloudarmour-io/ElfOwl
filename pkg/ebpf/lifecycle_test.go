@@ -72,11 +72,10 @@ func TestMonitorNilProgramSetHandling(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for nil ProgramSet")
 		}
-		// Note: monitor sets started=true before checking programSet,
-		// so Stop() succeeds even though Start failed
-		err = monitor.Stop()
-		if err != nil {
-			t.Fatalf("stop failed: %v", err)
+		// ANCHOR: Failed Start leaves monitor stopped - Fix: Start/Stop race - Nov 29, 2026
+		// Start rejects a nil ProgramSet before marking the monitor started, so Stop reports "not started".
+		if err = monitor.Stop(); err == nil {
+			t.Fatal("expected Stop to fail after a failed Start")
 		}
 	})
 
@@ -87,11 +86,10 @@ func TestMonitorNilProgramSetHandling(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for nil ProgramSet")
 		}
-		// Note: monitor sets started=true before checking programSet,
-		// so Stop() succeeds even though Start failed
-		err = monitor.Stop()
-		if err != nil {
-			t.Fatalf("stop failed: %v", err)
+		// ANCHOR: Failed Start leaves monitor stopped - Fix: Start/Stop race - Nov 29, 2026
+		// Start rejects a nil ProgramSet before marking the monitor started, so Stop reports "not started".
+		if err = monitor.Stop(); err == nil {
+			t.Fatal("expected Stop to fail after a failed Start")
 		}
 	})
 }
