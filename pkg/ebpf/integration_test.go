@@ -93,8 +93,8 @@ func TestMonitorEventChannelBroadcast(t *testing.T) {
 // TestEnrichedEventTyping tests that all monitors produce correctly-typed EnrichedEvent
 func TestEnrichedEventTyping(t *testing.T) {
 	testCases := []struct {
-		name        string
-		eventType   string
+		name         string
+		eventType    string
 		setupMonitor func() (interface {
 			EventChan() <-chan *enrichment.EnrichedEvent
 		}, context.CancelFunc)

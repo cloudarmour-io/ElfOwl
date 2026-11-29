@@ -21,21 +21,21 @@ func TestIntegrationRootProcessExecution(t *testing.T) {
 	event := &enrichment.EnrichedEvent{
 		EventType: "process_execution",
 		Process: &enrichment.ProcessContext{
-			UID:        0,      // Root user
-			PID:        1234,
-			GID:        0,
-			Command:    "bash",
-			Filename:   "/bin/bash",
+			UID:         0, // Root user
+			PID:         1234,
+			GID:         0,
+			Command:     "bash",
+			Filename:    "/bin/bash",
 			ContainerID: "abc123def456",
 		},
 		Kubernetes: &enrichment.K8sContext{
-			ClusterID:  "test-cluster",
-			NodeName:   "node-1",
-			Namespace:  "default",
-			PodName:    "test-pod",
-			PodUID:     "pod-123",
+			ClusterID:      "test-cluster",
+			NodeName:       "node-1",
+			Namespace:      "default",
+			PodName:        "test-pod",
+			PodUID:         "pod-123",
 			ServiceAccount: "default",
-			Labels:     map[string]string{"app": "web"},
+			Labels:         map[string]string{"app": "web"},
 		},
 		Container: &enrichment.ContainerContext{
 			ContainerID: "abc123def456",
@@ -109,14 +109,14 @@ func TestIntegrationNetworkPolicyViolation(t *testing.T) {
 	event := &enrichment.EnrichedEvent{
 		EventType: "network_policy_check", // Correct event type for CIS_4.6.1
 		Kubernetes: &enrichment.K8sContext{
-			ClusterID:                      "test-cluster",
-			NodeName:                       "node-2",
-			Namespace:                      "default",
-			PodName:                        "web-pod",
-			PodUID:                         "pod-789",
-			ServiceAccount:                 "web-app",
-			HasDefaultDenyNetworkPolicy:    false, // Violation: no default deny policy
-			Labels:                         map[string]string{"tier": "web"},
+			ClusterID:                   "test-cluster",
+			NodeName:                    "node-2",
+			Namespace:                   "default",
+			PodName:                     "web-pod",
+			PodUID:                      "pod-789",
+			ServiceAccount:              "web-app",
+			HasDefaultDenyNetworkPolicy: false, // Violation: no default deny policy
+			Labels:                      map[string]string{"tier": "web"},
 		},
 		Container: &enrichment.ContainerContext{
 			ContainerID: "xyz789abc123",
@@ -266,7 +266,7 @@ func TestIntegrationDNSExfiltration(t *testing.T) {
 		DNS: &enrichment.DNSContext{
 			QueryName:    "exfil.attacker.com", // Suspicious exfiltration domain
 			QueryType:    "A",
-			ResponseCode: 0, // NOERROR
+			ResponseCode: 0,     // NOERROR
 			QueryAllowed: false, // Violation: query not allowed
 		},
 		Network: &enrichment.NetworkContext{
@@ -323,12 +323,12 @@ func TestIntegrationMultipleViolationsInSingleEvent(t *testing.T) {
 			Filename: "/malicious/app",
 		},
 		Container: &enrichment.ContainerContext{
-			ContainerID:             "multi123xyz",
-			Runtime:                 "docker",
-			Privileged:              true,        // Violates CIS_4.5.1
-			RunAsRoot:               true,        // Violates CIS_4.5.2 (when process_execution type)
-			AllowPrivilegeEscalation: true,       // Violates related security controls
-			ReadOnlyFilesystem:      false,       // Violates CIS_4.5.5 (requires file_write event)
+			ContainerID:              "multi123xyz",
+			Runtime:                  "docker",
+			Privileged:               true,  // Violates CIS_4.5.1
+			RunAsRoot:                true,  // Violates CIS_4.5.2 (when process_execution type)
+			AllowPrivilegeEscalation: true,  // Violates related security controls
+			ReadOnlyFilesystem:       false, // Violates CIS_4.5.5 (requires file_write event)
 		},
 		Kubernetes: &enrichment.K8sContext{
 			ClusterID:      "test-cluster",
@@ -388,12 +388,12 @@ func TestIntegrationNormalEvent(t *testing.T) {
 			Labels:         map[string]string{"app": "nginx"},
 		},
 		Container: &enrichment.ContainerContext{
-			ContainerID:             "normal123abc",
-			Runtime:                 "containerd",
-			Privileged:              false,
-			RunAsRoot:               false,
+			ContainerID:              "normal123abc",
+			Runtime:                  "containerd",
+			Privileged:               false,
+			RunAsRoot:                false,
 			AllowPrivilegeEscalation: false,
-			ReadOnlyFilesystem:      true,
+			ReadOnlyFilesystem:       true,
 		},
 		Timestamp: time.Now(),
 	}

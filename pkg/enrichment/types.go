@@ -185,7 +185,7 @@ type TLSContext struct {
 	SNI            string   `json:"sni,omitempty"`
 	// ANCHOR: TLS certificate fields - Feature: cert_sha256 via active probe - Apr 26, 2026
 	// Populated by userspace TLS probe to host:443 after SNI is known, matching vaanvil approach.
-	CertSHA256  string `json:"cert_sha256,omitempty"`
-	CertIssuer  string `json:"cert_issuer,omitempty"`
-	CertExpiry  int64  `json:"cert_expiry,omitempty"`
+	CertSHA256 string `json:"cert_sha256,omitempty"`
+	CertIssuer string `json:"cert_issuer,omitempty"`
+	CertExpiry int64  `json:"cert_expiry,omitempty"`
 }

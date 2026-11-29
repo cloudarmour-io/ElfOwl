@@ -86,11 +86,11 @@ func NewMockProgramSet(reader Reader) *ProgramSet {
 // NewTestProcessEvent creates a test ProcessEvent
 func NewTestProcessEvent(pid, uid, gid uint32, filename, argv string) *ProcessEvent {
 	evt := &ProcessEvent{
-		PID:           pid,
-		UID:           uid,
-		GID:           gid,
-		Capabilities:  0,
-		CgroupID:      1,
+		PID:          pid,
+		UID:          uid,
+		GID:          gid,
+		Capabilities: 0,
+		CgroupID:     1,
 	}
 	copy(evt.Filename[:], filename)
 	copy(evt.Argv[:], argv)

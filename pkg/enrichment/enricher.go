@@ -1478,12 +1478,12 @@ func (e *Enricher) EnrichTLSEvent(
 	}
 
 	enriched := &EnrichedEvent{
-		RawEvent:  rawEvent,
-		EventType: "tls_client_hello",
+		RawEvent:   rawEvent,
+		EventType:  "tls_client_hello",
 		Kubernetes: k8sCtx,
-		Container: containerCtx,
-		TLS:       tlsCtx,
-		Timestamp: time.Now(),
+		Container:  containerCtx,
+		TLS:        tlsCtx,
+		Timestamp:  time.Now(),
 	}
 	if k8sCtx.PodUID == "" {
 		return enriched, ErrNoKubernetesContext

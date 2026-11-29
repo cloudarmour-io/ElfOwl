@@ -51,7 +51,7 @@ func TestMonitorInitialization(t *testing.T) {
 	}
 
 	for _, mon := range monitors {
-		t.Run(mon.name + " initialization", func(t *testing.T) {
+		t.Run(mon.name+" initialization", func(t *testing.T) {
 			if mon.monitor == nil {
 				t.Fatal("expected non-nil monitor")
 			}

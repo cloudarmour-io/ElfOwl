@@ -27,23 +27,23 @@ import (
 // Client provides push-only communication with Owl SaaS
 // INVARIANT: This client can ONLY push evidence, never receives commands
 type Client struct {
-	endpoint      string
-	clusterID     string
-	nodeName      string
-	jwtToken      string
-	httpClient    *resty.Client
-	logger        *zap.Logger
-	signer        *evidence.Signer
-	cipher        *evidence.Cipher
-	tlsConfig     *tls.Config
-	retryConfig   config.RetryConfig
+	endpoint    string
+	clusterID   string
+	nodeName    string
+	jwtToken    string
+	httpClient  *resty.Client
+	logger      *zap.Logger
+	signer      *evidence.Signer
+	cipher      *evidence.Cipher
+	tlsConfig   *tls.Config
+	retryConfig config.RetryConfig
 
 	// Metrics (thread-safe with mutex)
-	mu              sync.Mutex
-	lastPushTime    time.Time
-	lastAttemptTime time.Time
-	failureCount    int64
-	successCount    int64
+	mu                  sync.Mutex
+	lastPushTime        time.Time
+	lastAttemptTime     time.Time
+	failureCount        int64
+	successCount        int64
 	consecutiveFailures int64
 }
 
@@ -51,11 +51,16 @@ type Client struct {
 //
 // ANCHOR: NewClient with TLS wiring - Findings Note - Feb 18, 2026
 // WHY: TLSConfig was stored in agent config but never applied to the HTTP client,
-//      causing all pushes to ignore CA cert verification and client certs.
+//
+//	causing all pushes to ignore CA cert verification and client certs.
+//
 // WHAT: Accept a *tls.Config built by the caller and apply it to the resty client
-//       so that CACertPath, client cert/key, and InsecureSkipVerify are honoured.
+//
+//	so that CACertPath, client cert/key, and InsecureSkipVerify are honoured.
+//
 // HOW: Caller (agent.go) reads TLS files from disk and constructs *tls.Config;
-//      we apply it via resty.SetTLSClientConfig. Nil means use system defaults.
+//
+//	we apply it via resty.SetTLSClientConfig. Nil means use system defaults.
 func NewClient(
 	endpoint string,
 	clusterID string,
@@ -105,7 +110,9 @@ func NewClient(
 //
 // ANCHOR: BuildTLSConfig helper - Findings Note - Feb 18, 2026
 // WHY: api package cannot import agent package (circular); agent package builds
-//      the *tls.Config using this helper which only takes primitive values.
+//
+//	the *tls.Config using this helper which only takes primitive values.
+//
 // WHAT: Load CA cert, client cert/key from disk; build *tls.Config.
 // HOW: Uses crypto/x509 and crypto/tls from stdlib; no external deps.
 func BuildTLSConfig(enabled, verify bool, caCertPath, clientCertPath, clientKeyPath string) (*tls.Config, error) {
@@ -163,17 +170,21 @@ type EncryptedEnvelope struct {
 //
 // ANCHOR: Implement event push: JSON+sign+encrypt+gzip+HTTP POST - Feb 18, 2026 / Fixed Feb 18, 2026
 // WHY: Previously returned "not yet implemented". Second pass wires AES-256-GCM
-//      encryption that was committed but never called (Critical finding).
+//
+//	encryption that was committed but never called (Critical finding).
+//
 // WHAT: Sign plaintext JSON with HMAC-SHA256, encrypt the signed JSON with
-//       AES-256-GCM, wrap in EncryptedEnvelope, gzip, POST.
+//
+//	AES-256-GCM, wrap in EncryptedEnvelope, gzip, POST.
+//
 // HOW:  1. Marshal PushBatch to JSON
-//       2. Sign raw JSON → embed signature → re-marshal (sign-then-encrypt)
-//       3. If cipher present: Encrypt(signedJSON) → base64(ciphertext+nonce)
-//          wrapped in EncryptedEnvelope → marshal envelope
-//          If no cipher: send signed JSON directly (dev/test mode)
-//       4. gzip compress final payload
-//       5. POST with Authorization, Content-Encoding, X-Encrypted headers
-//       6. Accept HTTP 200/202; anything else is an error
+//  2. Sign raw JSON → embed signature → re-marshal (sign-then-encrypt)
+//  3. If cipher present: Encrypt(signedJSON) → base64(ciphertext+nonce)
+//     wrapped in EncryptedEnvelope → marshal envelope
+//     If no cipher: send signed JSON directly (dev/test mode)
+//  4. gzip compress final payload
+//  5. POST with Authorization, Content-Encoding, X-Encrypted headers
+//  6. Accept HTTP 200/202; anything else is an error
 func (c *Client) Push(ctx context.Context, bufferedEvents []*evidence.BufferedEvent) error {
 	if len(bufferedEvents) == 0 {
 		return nil

@@ -126,11 +126,11 @@ func TestHandlerProcessesPartialOnAPIErrorWhenNotKubernetesOnly(t *testing.T) {
 // Tests all combinations: error type (none, sentinel, API error) × kubernetes_only (true, false).
 func TestHandlerBehaviorMatrix(t *testing.T) {
 	tests := []struct {
-		name           string
-		error          error
-		kubernetesOnly bool
+		name            string
+		error           error
+		kubernetesOnly  bool
 		expectedDiscard bool
-		description    string
+		description     string
 	}{
 		{
 			name:            "no_error_k8s_only_true",

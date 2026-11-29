@@ -20,13 +20,13 @@ import (
 // FileMonitor monitors file access via eBPF tracepoint
 // Streams FileAccess events from kernel to enrichment pipeline
 type FileMonitor struct {
-	programSet  *ProgramSet
-	eventChan   chan *enrichment.EnrichedEvent
-	logger      *zap.Logger
-	stopChan    chan struct{}
-	wg          sync.WaitGroup
-	started     bool
-	mu          sync.Mutex
+	programSet *ProgramSet
+	eventChan  chan *enrichment.EnrichedEvent
+	logger     *zap.Logger
+	stopChan   chan struct{}
+	wg         sync.WaitGroup
+	started    bool
+	mu         sync.Mutex
 	// ANCHOR: early path filter in eventLoop - Bug: channel flood when filter runs too late - May 1, 2026
 	// Filter is evaluated before the event enters eventChan so blocked paths never
 	// consume channel capacity. chanSize comes from config buffer_size (not hardcoded).

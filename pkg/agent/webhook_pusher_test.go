@@ -545,14 +545,14 @@ func TestWebhookPusherHandles4xx(t *testing.T) {
 	defer srv.Close()
 
 	cfg := minimalCfg(srv.URL)
-	cfg.BatchSize = 1      // flush immediately on each send
+	cfg.BatchSize = 1 // flush immediately on each send
 	cfg.FlushInterval = 10 * time.Minute
 	p := mustNewWebhookPusher(t, cfg, "c", "n")
 	p.Start(t.Context())
 
-	p.Send(enrichedEvent("dns_query"), nil)   // first POST → 422
+	p.Send(enrichedEvent("dns_query"), nil) // first POST → 422
 	time.Sleep(150 * time.Millisecond)
-	p.Send(enrichedEvent("dns_query"), nil)   // second POST → 200
+	p.Send(enrichedEvent("dns_query"), nil) // second POST → 200
 	p.Stop()
 
 	if n := atomic.LoadInt64(&callCount); n < 2 {

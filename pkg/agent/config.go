@@ -244,9 +244,9 @@ type MetricsConfig struct {
 
 // HealthConfig defines health check settings
 type HealthConfig struct {
-	Enabled       bool   `yaml:"enabled"`
-	ListenAddress string `yaml:"listen_address"`
-	Path          string `yaml:"path"`
+	Enabled       bool            `yaml:"enabled"`
+	ListenAddress string          `yaml:"listen_address"`
+	Path          string          `yaml:"path"`
 	Readiness     ReadinessConfig `yaml:"readiness"`
 }
 

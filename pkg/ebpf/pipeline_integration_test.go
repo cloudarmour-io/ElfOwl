@@ -26,10 +26,10 @@ func TestEventPipelineStartToFinish(t *testing.T) {
 
 	// Create monitor with event data
 	eventData := []byte{
-		1, 0, 0, 0,       // PID = 1
-		100, 0, 0, 0,     // UID = 100
-		100, 0, 0, 0,     // GID = 100
-		0, 0, 0, 0,       // Capabilities
+		1, 0, 0, 0, // PID = 1
+		100, 0, 0, 0, // UID = 100
+		100, 0, 0, 0, // GID = 100
+		0, 0, 0, 0, // Capabilities
 		1, 0, 0, 0, 0, 0, 0, 0, // CgroupID
 		// Filename and Argv would follow in binary format
 	}
@@ -156,8 +156,8 @@ func TestMultiMonitorPipelineConvergence(t *testing.T) {
 // TestEventFilteringCapabilities tests ability to filter events from pipeline
 func TestEventFilteringCapabilities(t *testing.T) {
 	testEvents := []struct {
-		name      string
-		event     *enrichment.EnrichedEvent
+		name       string
+		event      *enrichment.EnrichedEvent
 		shouldPass bool
 	}{
 		{
@@ -205,11 +205,11 @@ func TestEventFilteringCapabilities(t *testing.T) {
 	// Define a simple filter function
 	isAllowedType := func(event *enrichment.EnrichedEvent) bool {
 		allowedTypes := map[string]bool{
-			"process_execution":        true,
-			"network_connection":  true,
-			"file_access":         true,
-			"capability_usage":    true,
-			"dns_query":           true,
+			"process_execution":  true,
+			"network_connection": true,
+			"file_access":        true,
+			"capability_usage":   true,
+			"dns_query":          true,
 		}
 		return allowedTypes[event.EventType]
 	}
@@ -263,7 +263,7 @@ func TestContextTypeConsistency(t *testing.T) {
 		{
 			name: "CapabilityContext present for capability events",
 			event: &enrichment.EnrichedEvent{
-				EventType: "capability_usage",
+				EventType:  "capability_usage",
 				Capability: &enrichment.CapabilityContext{},
 			},
 			expectedField: "Capability",
