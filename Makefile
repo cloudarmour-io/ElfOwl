@@ -66,9 +66,14 @@ run: build
 	@echo "Running elf-owl..."
 	./elf-owl
 
+# ANCHOR: Docker build args - Feature: version info in container image - Nov 29, 2026
+# Passes the same version metadata as `make build`; .git is not in the build context.
 docker:
 	@echo "Building Docker image..."
-	docker build -t elf-owl:$(VERSION) -f Dockerfile .
+	docker build -t elf-owl:$(VERSION) -f Dockerfile \
+		--build-arg VERSION=$(VERSION) \
+		--build-arg GIT_COMMIT=$(GIT_COMMIT) \
+		--build-arg "BUILD_TIME=$(BUILD_TIME)" .
 	@echo "✓ Docker image created: elf-owl:$(VERSION)"
 
 mod-tidy:
