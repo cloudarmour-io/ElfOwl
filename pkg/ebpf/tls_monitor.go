@@ -12,7 +12,7 @@ import (
 	"time"
 
 	"go.uber.org/zap"
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // ANCHOR: certCacheEntry - Feature: cert_sha256 per-SNI cache - Apr 26, 2026

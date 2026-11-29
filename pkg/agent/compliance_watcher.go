@@ -15,8 +15,8 @@ import (
 	"k8s.io/client-go/informers"
 	"k8s.io/client-go/tools/cache"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
-	"github.com/udyansh/elf-owl/pkg/kubernetes"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/kubernetes"
 )
 
 func (a *Agent) startComplianceWatchers(ctx context.Context) {

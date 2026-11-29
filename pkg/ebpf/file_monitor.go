@@ -14,7 +14,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // FileMonitor monitors file access via eBPF tracepoint

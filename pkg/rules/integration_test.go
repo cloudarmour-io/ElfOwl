@@ -8,7 +8,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // TestIntegrationRootProcessExecution tests detection of root process execution (CIS 4.1.1)

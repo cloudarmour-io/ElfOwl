@@ -4,7 +4,7 @@ import (
 	"encoding/base64"
 	"testing"
 
-	"github.com/udyansh/elf-owl/pkg/rules"
+	"github.com/cloudarmour-io/ElfOwl/pkg/rules"
 	"go.uber.org/zap"
 )
 

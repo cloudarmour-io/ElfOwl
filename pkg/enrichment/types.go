@@ -6,7 +6,7 @@ package enrichment
 import (
 	"time"
 
-	"github.com/udyansh/elf-owl/pkg/kubernetes"
+	"github.com/cloudarmour-io/ElfOwl/pkg/kubernetes"
 )
 
 // EnrichedEvent is an event with added K8s, container, and runtime context

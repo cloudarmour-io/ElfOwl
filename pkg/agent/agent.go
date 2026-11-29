@@ -23,15 +23,15 @@ import (
 
 	// ANCHOR: cilium/ebpf monitors for production-grade eBPF support - Dec 27, 2025
 	// Provides better performance, maintenance, and ecosystem integration than goBPF
-	"github.com/udyansh/elf-owl/pkg/ebpf"
+	"github.com/cloudarmour-io/ElfOwl/pkg/ebpf"
 
-	"github.com/udyansh/elf-owl/pkg/api"
-	"github.com/udyansh/elf-owl/pkg/enrichment"
-	"github.com/udyansh/elf-owl/pkg/evidence"
-	"github.com/udyansh/elf-owl/pkg/kubernetes"
-	"github.com/udyansh/elf-owl/pkg/logger"
-	"github.com/udyansh/elf-owl/pkg/metrics"
-	"github.com/udyansh/elf-owl/pkg/rules"
+	"github.com/cloudarmour-io/ElfOwl/pkg/api"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/evidence"
+	"github.com/cloudarmour-io/ElfOwl/pkg/kubernetes"
+	"github.com/cloudarmour-io/ElfOwl/pkg/logger"
+	"github.com/cloudarmour-io/ElfOwl/pkg/metrics"
+	"github.com/cloudarmour-io/ElfOwl/pkg/rules"
 )
 
 // EnrichmentProvider defines the enricher methods used by agent handlers.

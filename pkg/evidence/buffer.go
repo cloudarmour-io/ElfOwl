@@ -7,8 +7,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
-	"github.com/udyansh/elf-owl/pkg/rules"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/rules"
 )
 
 // BufferedEvent holds an enriched event with its violations.

@@ -21,8 +21,8 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/ja3"
-	"github.com/udyansh/elf-owl/pkg/kubernetes"
+	"github.com/cloudarmour-io/ElfOwl/pkg/ja3"
+	"github.com/cloudarmour-io/ElfOwl/pkg/kubernetes"
 )
 
 // Enricher adds K8s context to raw cilium/ebpf events

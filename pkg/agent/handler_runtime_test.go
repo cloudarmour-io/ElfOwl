@@ -9,9 +9,9 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
-	"github.com/udyansh/elf-owl/pkg/evidence"
-	"github.com/udyansh/elf-owl/pkg/rules"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/evidence"
+	"github.com/cloudarmour-io/ElfOwl/pkg/rules"
 )
 
 type enrichCallback func(context.Context, interface{}) (*enrichment.EnrichedEvent, error)

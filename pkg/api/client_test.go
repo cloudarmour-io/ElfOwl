@@ -13,9 +13,9 @@ import (
 	"time"
 
 	"github.com/go-resty/resty/v2"
-	"github.com/udyansh/elf-owl/pkg/config"
-	"github.com/udyansh/elf-owl/pkg/enrichment"
-	"github.com/udyansh/elf-owl/pkg/evidence"
+	"github.com/cloudarmour-io/ElfOwl/pkg/config"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/evidence"
 )
 
 const (

@@ -360,7 +360,7 @@ import (
 	"github.com/cilium/ebpf/perf"
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // ProcessMonitor monitors process execution events
@@ -617,7 +617,7 @@ type Agent struct {
 
 **After:**
 ```go
-import "github.com/udyansh/elf-owl/pkg/ebpf"
+import "github.com/cloudarmour-io/ElfOwl/pkg/ebpf"
 
 type Agent struct {
 	ProcessMonitor    *ebpf.ProcessMonitor

@@ -20,8 +20,8 @@ import (
 	"github.com/go-resty/resty/v2"
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/config"
-	"github.com/udyansh/elf-owl/pkg/evidence"
+	"github.com/cloudarmour-io/ElfOwl/pkg/config"
+	"github.com/cloudarmour-io/ElfOwl/pkg/evidence"
 )
 
 // Client provides push-only communication with Owl SaaS
