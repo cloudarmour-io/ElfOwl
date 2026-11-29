@@ -652,7 +652,7 @@ agent:
 ## Next Steps
 
 - **Installation**: See [INSTALLATION.md](../installation/INSTALLATION.md) for deployment steps
-- **Configuration**: Customize [elf-owl.yaml](../config/elf-owl.yaml) for your environment
+- **Configuration**: Customize [elf-owl.yaml](../../config/elf-owl.yaml) for your environment
 - **Rules**: Create custom rules in `/etc/elf-owl/rules/`
 - **Integration**: Connect to your SIEM or compliance platform
 

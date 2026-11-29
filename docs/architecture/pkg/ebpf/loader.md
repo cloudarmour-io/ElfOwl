@@ -252,5 +252,5 @@ Wraps `ringbuf.Reader` from `github.com/cilium/ebpf/ringbuf`.
 |---|---|
 | [pkg/ebpf/types.go](./types.md) | Event struct definitions decoded by monitors |
 | [pkg/ebpf/bytecode_embed.go](./bytecode_embed.md) | `GetProgram()` — provides embedded ELF bytecode |
-| [pkg/ebpf/process_monitor.go](./process_monitor.md) | Consumes `*ProgramSet` from `Collection.Process` |
+| [pkg/ebpf/process_monitor.go](./monitors.md) | Consumes `*ProgramSet` from `Collection.Process` |
 | [pkg/agent/agent.go](../agent/agent.md) | Calls `LoadProgramsWithOptions`, creates monitors from returned `Collection` |

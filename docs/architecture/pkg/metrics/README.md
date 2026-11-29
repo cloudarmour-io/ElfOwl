@@ -18,4 +18,4 @@
 | Package | Role |
 |---|---|
 | [pkg/agent/agent.go](../agent/agent.md) | Constructs `Registry`; calls `Record*` methods after each event |
-| [cmd/elf-owl/main.go](../cmd/elf-owl/main.md) | Exposes `:9090/metrics` via `promhttp.Handler()` |
+| [cmd/elf-owl/main.go](../../cmd/elf-owl/main.md) | Exposes `:9090/metrics` via `promhttp.Handler()` |
