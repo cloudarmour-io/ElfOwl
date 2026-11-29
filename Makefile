@@ -10,7 +10,7 @@ help:
 	@echo "  make ebpf        - Build eBPF object files (pkg/ebpf/programs/bin/*.o)"
 	@echo "  make test        - Run all tests"
 	@echo "  make unit-test   - Run unit tests only"
-	@echo "  make integration-test - Run integration tests"
+	@echo "  make integration-test - Run root-only eBPF kernel tests (skip unless root + ELFOWL_EBPF_INTEGRATION=1)"
 	@echo "  make clean       - Remove build artifacts"
 	@echo "  make fmt         - Format code"
 	@echo "  make lint        - Run linter"
@@ -38,9 +38,12 @@ unit-test:
 	go test -v -race -coverprofile=coverage.out ./pkg/...
 	@echo "✓ Unit tests passed"
 
+# ANCHOR: Integration test target - Fix: pointed at missing ./test/integration - Nov 29, 2026
+# Kernel eBPF tests live behind the `integration` build tag in pkg/ebpf. They skip
+# cleanly unless run as root with ELFOWL_EBPF_INTEGRATION=1 and built eBPF objects.
 integration-test:
 	@echo "Running integration tests..."
-	go test -v -race ./test/integration/...
+	go test -v -race -tags integration ./pkg/ebpf/...
 	@echo "✓ Integration tests passed"
 
 clean:
