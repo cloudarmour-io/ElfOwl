@@ -2,9 +2,7 @@
 
 **A read-only, push-only compliance agent for CIS Kubernetes v1.8 detection and monitoring**
 
-> **Status:** Active development
-> **Current Version:** 0.1.0
-> **Last Updated:** April 29, 2026
+> **Status:** early development, v0.1.0. Configuration and APIs may change before 1.0.
 
 ---
 
@@ -14,7 +12,7 @@ elf-owl detects CIS Kubernetes control violations from runtime activity and Kube
 
 - **cilium/ebpf monitors** for process, network, DNS, file, capability, and TLS events.
 - **JA3 fingerprinting** of outbound TLS ClientHellos via eBPF kernel capture (write/sendmsg/writev).
-- **Outbound webhook pusher** — batches all enriched events and POSTs them as JSON arrays to an external ingest listener (e.g. ClickHouse ingest program).
+- **Outbound webhook pusher** — batches all enriched events and POSTs them as JSON arrays to an ingest service you run (for example an analytics, SIEM or alerting pipeline).
 - **Read-only design** with no enforcement or inbound control channel.
 - **Push-only evidence flow** to Owl API.
 - **Signed + encrypted evidence** with HMAC-SHA256 and AES-256-GCM.
@@ -38,9 +36,9 @@ cilium/ebpf Kernel Events (process / network / dns / file / capability / tls)
     -> Owl API Push
     -> Outbound Webhook Pusher (batched JSON POST to external ingest listener)
 
-External ClickHouse Ingest Program
+Your ingest service
     <- POST /events  [{type, timestamp, cluster_id, kubernetes, process|network|..., violations}]
-    <- stores events in ClickHouse for analytics and alerting
+    <- stores or forwards events for analytics and alerting
 ```
 
 **Design invariant:** read-only and push-only. elf-owl only emits data outward; it accepts no commands.
@@ -54,7 +52,7 @@ elf-owl/
 ├── cmd/elf-owl/                 # Agent entry point
 ├── pkg/
 │   ├── agent/                   # Orchestrator + pipeline wiring
-│   │   └── webhook.go           # Inbound webhook handler
+│   │   └── webhook.go           # Outbound webhook pusher
 │   ├── ebpf/                    # cilium/ebpf loaders + monitors
 │   │   └── programs/tls.c       # TLS ClientHello eBPF capture (write/sendmsg/writev)
 │   ├── ja3/                     # Shared JA3 parser (used by ebpf + enrichment)
@@ -73,16 +71,14 @@ elf-owl/
 │   ├── helm/                    # Helm chart
 │   └── kustomize/               # Kustomize base + overlays
 ├── scripts/                     # Multipass-based setup/test helpers
+├── Dockerfile                   # Multi-stage image build (eBPF objects + static binary)
+├── LICENSES/                    # License texts for the dual-licensed eBPF programs
 └── docs/
     ├── architecture/            # Per-file reference docs mirroring the source tree
     ├── compliance/              # CIS control mappings and remediation guides
     ├── ebpf/                    # eBPF module reference
-    ├── installation/            # Host and VM setup guides
-    ├── migration/               # Migration guides
-    ├── plans/                   # Sprint and phase plans
-    ├── reports/                 # Completion reports and reviews
-    ├── runbooks/                # Operational runbooks and cheat sheets
-    ├── todo/                    # Tracked work items
+    ├── installation/            # Installation guides
+    ├── runbooks/                # Linux host setup and VM cheat sheet
     └── usage/                   # Usage and configuration guides
 ```
 
@@ -94,13 +90,12 @@ Recommended for reproducible local validation.
 
 ### Prerequisites
 
-- Multipass installed on host.
-- Linux guest support (Ubuntu image via Multipass).
+- [Multipass](https://multipass.run/) installed on the host. See [`scripts/README.md`](scripts/README.md) for all defaults and flags.
 
 ### 1. Provision the VM (first time only)
 
 ```bash
-scripts/setup-vm.sh --name elf-owl-dev --cpus 2 --memory 6G --disk 20G
+scripts/setup-vm.sh --name elf-owl-dev --cpus 2 --memory 6G --disk 20G --go-version 1.25.0
 ```
 
 ### 2. Build eBPF programs
@@ -177,9 +172,12 @@ sudo OWL_K8S_IN_CLUSTER=false OWL_KUBERNETES_METADATA=false OWL_KUBERNETES_ONLY=
 ## Local Build (No VM)
 
 ```bash
-go mod download
-go build -mod=mod -o elf-owl ./cmd/elf-owl
+make ebpf     # compile the eBPF programs (needs clang, bpftool and kernel BTF)
+make build    # build ./elf-owl with the eBPF objects embedded
+make docker   # or build the container image elf-owl:0.1.0
 ```
+
+Build the eBPF objects before the binary: `go build` succeeds without them, but the agent then fails at startup.
 
 See [`SETUP_LINUX.md`](docs/runbooks/SETUP_LINUX.md) for full host setup including eBPF kernel requirements.
 
@@ -393,8 +391,8 @@ All scripts live in `scripts/` and target a Multipass VM named `elf-owl-dev` by 
 scripts/build-ebpf-vm.sh --sync --pull
 scripts/start-agent.sh --sync --rebuild --no-k8s --enable-webhook
 
-# Generate all event types including a webhook POST
-scripts/generate-events.sh --webhook --tls-host example.com
+# Generate all event types (TLS traffic goes to example.com)
+scripts/generate-events.sh --tls-host example.com
 
 # Run full VM test matrix
 scripts/test-events.sh --sync --kernel
@@ -408,8 +406,9 @@ scripts/test-live-events.sh --sync --rebuild --without-k8s --enable-webhook
 ## Testing
 
 ```bash
-# Full repo
-GOCACHE=/tmp/elf-owl-gocache go test ./...
+# Full repo (same checks as CI)
+go vet ./...
+go test -race ./...
 
 # Focused packages
 go test ./pkg/ja3 ./pkg/rules ./pkg/api ./pkg/evidence
@@ -473,6 +472,10 @@ scripts/check-logs.sh --name elf-owl-dev --type startup --lines 120
 - If `tls.o` is missing, rebuild: `scripts/build-ebpf-vm.sh --sync --pull`.
 
 ---
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, conventions and how to add CIS rules. Report security issues privately through the repository's Security tab, not in public issues.
 
 ## License
 
