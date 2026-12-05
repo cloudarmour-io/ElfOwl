@@ -124,8 +124,8 @@ The only function in the file. Performs the full startup → run → shutdown li
 | `syscall` | Signal constants |
 | `github.com/prometheus/client_golang/prometheus/promhttp` | Prometheus HTTP handler |
 | `go.uber.org/zap` | Structured logging |
-| `github.com/udyansh/elf-owl/pkg/agent` | Core agent: config, construction, lifecycle |
-| `github.com/udyansh/elf-owl/pkg/logger` | Zap logger factory |
+| `github.com/cloudarmour-io/ElfOwl/pkg/agent` | Core agent: config, construction, lifecycle |
+| `github.com/cloudarmour-io/ElfOwl/pkg/logger` | Zap logger factory |
 
 ---
 

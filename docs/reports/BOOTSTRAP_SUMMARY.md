@@ -227,7 +227,7 @@ The enrichment pipeline and rule engine stubs are ready for implementation:
 
 ### Review Code
 ```bash
-cd /home/tirveni/projects/udyansh_git/elf-owl
+cd elf-owl                  # repository root
 cat README.md              # Project overview
 cat config/elf-owl.yaml    # Configuration structure
 ls -la pkg/                # Package structure

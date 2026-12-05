@@ -14,19 +14,19 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // FileMonitor monitors file access via eBPF tracepoint
 // Streams FileAccess events from kernel to enrichment pipeline
 type FileMonitor struct {
-	programSet  *ProgramSet
-	eventChan   chan *enrichment.EnrichedEvent
-	logger      *zap.Logger
-	stopChan    chan struct{}
-	wg          sync.WaitGroup
-	started     bool
-	mu          sync.Mutex
+	programSet *ProgramSet
+	eventChan  chan *enrichment.EnrichedEvent
+	logger     *zap.Logger
+	stopChan   chan struct{}
+	wg         sync.WaitGroup
+	started    bool
+	mu         sync.Mutex
 	// ANCHOR: early path filter in eventLoop - Bug: channel flood when filter runs too late - May 1, 2026
 	// Filter is evaluated before the event enters eventChan so blocked paths never
 	// consume channel capacity. chanSize comes from config buffer_size (not hardcoded).
@@ -73,19 +73,21 @@ func (fm *FileMonitor) filePathAllowed(path string) bool {
 
 // Start begins monitoring file access events
 func (fm *FileMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	fm.mu.Lock()
 	if fm.started {
 		fm.mu.Unlock()
 		return fmt.Errorf("file monitor already started")
 	}
-	fm.started = true
-	fm.mu.Unlock()
-
 	if fm.programSet == nil {
+		fm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
-
+	fm.started = true
 	fm.wg.Add(1)
+	fm.mu.Unlock()
 	go fm.eventLoop(ctx)
 
 	fm.logger.Info("file monitor started")

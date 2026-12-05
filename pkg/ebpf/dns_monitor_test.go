@@ -12,7 +12,7 @@ import (
 
 	"go.uber.org/zap/zaptest"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // ============================================================================
@@ -305,7 +305,7 @@ func TestDNSReaderError(t *testing.T) {
 	logger := zaptest.NewLogger(t)
 
 	mockReader := NewMockReader()
-	mockReader.readError = ErrSimulated
+	mockReader.SetReadError(ErrSimulated)
 	programSet := NewMockProgramSet(mockReader)
 	monitor := NewDNSMonitor(programSet, logger)
 

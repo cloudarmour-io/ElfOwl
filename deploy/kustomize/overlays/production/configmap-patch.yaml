@@ -56,7 +56,7 @@ data:
           dir: "/var/lib/elf-owl/queue"
 
       owl_api:
-        endpoint: "https://api.owl-platform.com"
+        endpoint: "https://owl-saas.example.com"
         auth:
           method: "jwt"
           token_path: "/var/run/secrets/owl-api-token/api-token"

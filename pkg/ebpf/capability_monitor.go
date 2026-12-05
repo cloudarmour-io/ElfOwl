@@ -13,7 +13,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // CapabilityMonitor monitors Linux capability usage via eBPF tracepoint
@@ -40,19 +40,21 @@ func NewCapabilityMonitor(programSet *ProgramSet, logger *zap.Logger) *Capabilit
 
 // Start begins monitoring capability usage events
 func (cm *CapabilityMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	cm.mu.Lock()
 	if cm.started {
 		cm.mu.Unlock()
 		return fmt.Errorf("capability monitor already started")
 	}
-	cm.started = true
-	cm.mu.Unlock()
-
 	if cm.programSet == nil {
+		cm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
-
+	cm.started = true
 	cm.wg.Add(1)
+	cm.mu.Unlock()
 	go cm.eventLoop(ctx)
 
 	cm.logger.Info("capability monitor started")

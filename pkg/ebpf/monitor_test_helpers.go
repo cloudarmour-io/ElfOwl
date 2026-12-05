@@ -5,10 +5,11 @@ package ebpf
 
 import (
 	"fmt"
+	"sync"
 	"testing"
 	"time"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // ============================================================================
@@ -16,7 +17,11 @@ import (
 // ============================================================================
 
 // MockReader simulates reading events from kernel for testing
+// ANCHOR: Thread-safe MockReader - Fix: data race under -race - Nov 29, 2026
+// Monitor event loops call Read() on their own goroutine while tests inject errors;
+// mu guards all fields, and tests must use SetReadError instead of writing readError.
 type MockReader struct {
+	mu        sync.Mutex
 	data      [][]byte // Queue of event data to return
 	readCount int
 	readError error
@@ -32,6 +37,8 @@ func NewMockReader(events ...[]byte) *MockReader {
 
 // Read returns next event data or error
 func (mr *MockReader) Read() ([]byte, error) {
+	mr.mu.Lock()
+	defer mr.mu.Unlock()
 	if mr.readError != nil {
 		return nil, mr.readError
 	}
@@ -46,8 +53,17 @@ func (mr *MockReader) Read() ([]byte, error) {
 	return data, nil
 }
 
+// SetReadError changes the error returned by Read; safe while a monitor is running.
+func (mr *MockReader) SetReadError(err error) {
+	mr.mu.Lock()
+	defer mr.mu.Unlock()
+	mr.readError = err
+}
+
 // Close implements Reader interface
 func (mr *MockReader) Close() error {
+	mr.mu.Lock()
+	defer mr.mu.Unlock()
 	return mr.closeErr
 }
 
@@ -70,11 +86,11 @@ func NewMockProgramSet(reader Reader) *ProgramSet {
 // NewTestProcessEvent creates a test ProcessEvent
 func NewTestProcessEvent(pid, uid, gid uint32, filename, argv string) *ProcessEvent {
 	evt := &ProcessEvent{
-		PID:           pid,
-		UID:           uid,
-		GID:           gid,
-		Capabilities:  0,
-		CgroupID:      1,
+		PID:          pid,
+		UID:          uid,
+		GID:          gid,
+		Capabilities: 0,
+		CgroupID:     1,
 	}
 	copy(evt.Filename[:], filename)
 	copy(evt.Argv[:], argv)

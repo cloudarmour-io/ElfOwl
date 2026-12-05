@@ -11,16 +11,16 @@ import (
 	"sync"
 	"time"
 
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 	"go.uber.org/zap"
-	"github.com/udyansh/elf-owl/pkg/enrichment"
 )
 
 // ANCHOR: certCacheEntry - Feature: cert_sha256 per-SNI cache - Apr 26, 2026
 // Prevents re-probing the same host on every ClientHello. TTL matches vaanvil's 10-minute default.
 type certCacheEntry struct {
-	sha256  string
-	issuer  string
-	expiry  int64
+	sha256    string
+	issuer    string
+	expiry    int64
 	fetchedAt time.Time
 }
 
@@ -38,10 +38,10 @@ type TLSMonitor struct {
 
 	// ANCHOR: cert cache - Feature: cert_sha256 per-SNI cache - Apr 26, 2026
 	// Async probe populates on first miss; cache hit serves all subsequent events for the same SNI.
-	certCache        map[string]*certCacheEntry
+	certCache         map[string]*certCacheEntry
 	certProbeInFlight map[string]struct{}
-	certProbeSem     chan struct{}
-	certCacheMu      sync.Mutex
+	certProbeSem      chan struct{}
+	certCacheMu       sync.Mutex
 }
 
 func NewTLSMonitor(programSet *ProgramSet, logger *zap.Logger, chanSize int) *TLSMonitor {
@@ -49,28 +49,32 @@ func NewTLSMonitor(programSet *ProgramSet, logger *zap.Logger, chanSize int) *TL
 		chanSize = 100
 	}
 	return &TLSMonitor{
-		programSet: programSet,
-		eventChan:  make(chan *enrichment.EnrichedEvent, chanSize),
-		logger:     logger,
-		stopChan:   make(chan struct{}),
-		certCache:  make(map[string]*certCacheEntry),
+		programSet:        programSet,
+		eventChan:         make(chan *enrichment.EnrichedEvent, chanSize),
+		logger:            logger,
+		stopChan:          make(chan struct{}),
+		certCache:         make(map[string]*certCacheEntry),
 		certProbeInFlight: make(map[string]struct{}),
-		certProbeSem: make(chan struct{}, certProbeConcurrency),
+		certProbeSem:      make(chan struct{}, certProbeConcurrency),
 	}
 }
 
 func (tm *TLSMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	tm.mu.Lock()
 	if tm.started {
 		tm.mu.Unlock()
 		return fmt.Errorf("tls monitor already started")
 	}
-	tm.started = true
-	tm.mu.Unlock()
 	if tm.programSet == nil {
+		tm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
+	tm.started = true
 	tm.wg.Add(1)
+	tm.mu.Unlock()
 	go tm.eventLoop(ctx)
 	return nil
 }
@@ -126,11 +130,11 @@ func (tm *TLSMonitor) eventLoop(ctx context.Context) {
 				time.Sleep(100 * time.Millisecond)
 				continue
 			}
-				if len(data) == 0 {
-					time.Sleep(10 * time.Millisecond)
-					continue
-				}
-				evt, err := DecodeTLSEvent(data)
+			if len(data) == 0 {
+				time.Sleep(10 * time.Millisecond)
+				continue
+			}
+			evt, err := DecodeTLSEvent(data)
 			if err != nil {
 				tm.logger.Warn("parse tls event failed", zap.Error(err))
 				continue
@@ -141,18 +145,18 @@ func (tm *TLSMonitor) eventLoop(ctx context.Context) {
 				zap.Uint16("family", evt.Family),
 				zap.Uint8("protocol", evt.Protocol),
 				zap.Uint16("src_port", evt.SrcPort),
-					zap.Uint16("dst_port", evt.DstPort),
+				zap.Uint16("dst_port", evt.DstPort),
+				zap.Uint32("length", evt.Length),
+			)
+			if evt.Length == 0 || int(evt.Length) > len(evt.Metadata) {
+				tm.logger.Warn("invalid tls metadata length, event dropped",
+					zap.Uint32("pid", evt.PID),
 					zap.Uint32("length", evt.Length),
+					zap.Int("max_length", len(evt.Metadata)),
 				)
-				if evt.Length == 0 || int(evt.Length) > len(evt.Metadata) {
-					tm.logger.Warn("invalid tls metadata length, event dropped",
-						zap.Uint32("pid", evt.PID),
-						zap.Uint32("length", evt.Length),
-						zap.Int("max_length", len(evt.Metadata)),
-					)
-					continue
-				}
-				enriched := &enrichment.EnrichedEvent{
+				continue
+			}
+			enriched := &enrichment.EnrichedEvent{
 				RawEvent:  evt,
 				EventType: "tls_client_hello",
 				TLS:       &enrichment.TLSContext{},
@@ -196,37 +200,37 @@ func (tm *TLSMonitor) eventLoop(ctx context.Context) {
 				// cached values. Acceptable trade-off: reliable event capture beats complete cert
 				// data on event #1.
 				if meta.SNI != "" {
-						if cached := tm.getCachedCert(meta.SNI); cached != nil {
-							tlsCtx.CertSHA256 = cached.sha256
-							tlsCtx.CertIssuer = cached.issuer
-							tlsCtx.CertExpiry = cached.expiry
-						} else if tm.startCertProbe(meta.SNI) {
-							sni := meta.SNI
-							dstPort := evt.DstPort
-							go func() {
-								tm.certProbeSem <- struct{}{}
-								defer func() {
-									<-tm.certProbeSem
-									tm.finishCertProbe(sni)
-								}()
-								certSHA256, issuer, expiry := probeCert(sni, dstPort)
-								if certSHA256 == "" {
-									return
-								}
+					if cached := tm.getCachedCert(meta.SNI); cached != nil {
+						tlsCtx.CertSHA256 = cached.sha256
+						tlsCtx.CertIssuer = cached.issuer
+						tlsCtx.CertExpiry = cached.expiry
+					} else if tm.startCertProbe(meta.SNI) {
+						sni := meta.SNI
+						dstPort := evt.DstPort
+						go func() {
+							tm.certProbeSem <- struct{}{}
+							defer func() {
+								<-tm.certProbeSem
+								tm.finishCertProbe(sni)
+							}()
+							certSHA256, issuer, expiry := probeCert(sni, dstPort)
+							if certSHA256 == "" {
+								return
+							}
 							tm.setCachedCert(sni, &certCacheEntry{
 								sha256:    certSHA256,
 								issuer:    issuer,
 								expiry:    expiry,
 								fetchedAt: time.Now(),
 							})
-								tm.logger.Debug("tls cert probed",
-									zap.String("sni", sni),
-									zap.String("cert_sha256", certSHA256),
-									zap.String("cert_issuer", issuer),
-								)
-							}()
-						}
+							tm.logger.Debug("tls cert probed",
+								zap.String("sni", sni),
+								zap.String("cert_sha256", certSHA256),
+								zap.String("cert_issuer", issuer),
+							)
+						}()
 					}
+				}
 				enriched.TLS = tlsCtx
 			}
 			select {

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 // ANCHOR: File Monitor eBPF Program - Mar 25, 2026
 // Captures open, write, chmod, and unlink activity via syscall tracepoints.
 
@@ -234,4 +235,7 @@ int file_unlink_monitor(struct sys_enter_unlinkat_ctx *ctx)
 	return 0;
 }
 
-char LICENSE[] SEC("license") = "GPL";
+// ANCHOR: eBPF program license - Licensing: dual GPL-2.0/BSD-2-Clause - Dec 6, 2026
+// "Dual BSD/GPL" matches the SPDX header; the kernel treats it as GPL-compatible,
+// so GPL-only BPF helpers stay available.
+char LICENSE[] SEC("license") = "Dual BSD/GPL";

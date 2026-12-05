@@ -22,44 +22,44 @@ import (
 	"k8s.io/apimachinery/pkg/labels"
 	informers "k8s.io/client-go/informers"
 	"k8s.io/client-go/kubernetes"
-	"k8s.io/client-go/rest"
 	corelisters "k8s.io/client-go/listers/core/v1"
 	networkinglisters "k8s.io/client-go/listers/networking/v1"
 	rbaclisters "k8s.io/client-go/listers/rbac/v1"
+	"k8s.io/client-go/rest"
 	"k8s.io/client-go/tools/cache"
 	"k8s.io/client-go/tools/clientcmd"
 )
 
 // Client provides read-only access to Kubernetes API
 type Client struct {
-	clientset             *kubernetes.Clientset
-	config                *rest.Config
-	cache                 *MetadataCache
-	apiLimiter            *rate.Limiter
-	informerFactory       informers.SharedInformerFactory
-	stopInformers         chan struct{}
-	informersReady        bool
-	informerSyncTimeout   time.Duration
-	informerResyncPeriod  time.Duration
-	podInformer           cache.SharedIndexInformer
-	podLister             corelisters.PodLister
-	serviceAccountLister  corelisters.ServiceAccountLister
-	roleBindingLister     rbaclisters.RoleBindingLister
+	clientset                *kubernetes.Clientset
+	config                   *rest.Config
+	cache                    *MetadataCache
+	apiLimiter               *rate.Limiter
+	informerFactory          informers.SharedInformerFactory
+	stopInformers            chan struct{}
+	informersReady           bool
+	informerSyncTimeout      time.Duration
+	informerResyncPeriod     time.Duration
+	podInformer              cache.SharedIndexInformer
+	podLister                corelisters.PodLister
+	serviceAccountLister     corelisters.ServiceAccountLister
+	roleBindingLister        rbaclisters.RoleBindingLister
 	clusterRoleBindingLister rbaclisters.ClusterRoleBindingLister
-	roleLister            rbaclisters.RoleLister
-	clusterRoleLister     rbaclisters.ClusterRoleLister
-	networkPolicyLister   networkinglisters.NetworkPolicyLister
-	discoverServerGroups  func() (*metav1.APIGroupList, error)
-	listKubeSystemPods    func(ctx context.Context) (*corev1.PodList, error)
-	auditMu               sync.RWMutex
-	auditMemo             auditLoggingMemo
-	rbacMu                sync.RWMutex
-	rbacMemo              apiGroupMemo
-	saSummaryMu           sync.RWMutex
-	saSummaries           map[string]serviceAccountSummary
-	networkPolicyMu       sync.RWMutex
-	networkPolicyStatuses map[string]networkPolicyStatusMemo
-	defaultDenyMemo       map[string]boolMemo
+	roleLister               rbaclisters.RoleLister
+	clusterRoleLister        rbaclisters.ClusterRoleLister
+	networkPolicyLister      networkinglisters.NetworkPolicyLister
+	discoverServerGroups     func() (*metav1.APIGroupList, error)
+	listKubeSystemPods       func(ctx context.Context) (*corev1.PodList, error)
+	auditMu                  sync.RWMutex
+	auditMemo                auditLoggingMemo
+	rbacMu                   sync.RWMutex
+	rbacMemo                 apiGroupMemo
+	saSummaryMu              sync.RWMutex
+	saSummaries              map[string]serviceAccountSummary
+	networkPolicyMu          sync.RWMutex
+	networkPolicyStatuses    map[string]networkPolicyStatusMemo
+	defaultDenyMemo          map[string]boolMemo
 }
 
 type auditLoggingMemo struct {
@@ -93,10 +93,10 @@ type boolMemo struct {
 }
 
 const (
-	defaultK8sAPIRateLimit = 50
-	defaultK8sAPIBurst     = 100
-	serviceAccountCacheTTL = 2 * time.Minute
-	networkPolicyCacheTTL  = 1 * time.Minute
+	defaultK8sAPIRateLimit     = 50
+	defaultK8sAPIBurst         = 100
+	serviceAccountCacheTTL     = 2 * time.Minute
+	networkPolicyCacheTTL      = 1 * time.Minute
 	defaultInformerSyncTimeout = 10 * time.Second
 	podContainerIDIndex        = "elfowl.containerID"
 	podNodeNameIndex           = "elfowl.nodeName"

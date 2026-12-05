@@ -425,7 +425,7 @@ Configuration:
 ```yaml
 owl_api:
   enabled: true
-  endpoint: "https://api.owl-platform.com"
+  endpoint: "https://owl-saas.example.com"
   cluster_id: "prod-us-east-1"
   auth:
     token: "${OWL_API_TOKEN}"  # Set via environment variable
@@ -466,7 +466,7 @@ agent:
 
 owl_api:
   enabled: true
-  endpoint: "https://api.owl-platform.com"
+  endpoint: "https://owl-saas.example.com"
 ```
 
 ### Pattern 2: Minimal Footprint
@@ -652,7 +652,7 @@ agent:
 ## Next Steps
 
 - **Installation**: See [INSTALLATION.md](../installation/INSTALLATION.md) for deployment steps
-- **Configuration**: Customize [elf-owl.yaml](../config/elf-owl.yaml) for your environment
+- **Configuration**: Customize [elf-owl.yaml](../../config/elf-owl.yaml) for your environment
 - **Rules**: Create custom rules in `/etc/elf-owl/rules/`
 - **Integration**: Connect to your SIEM or compliance platform
 

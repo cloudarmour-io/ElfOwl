@@ -10,7 +10,7 @@ help:
 	@echo "  make ebpf        - Build eBPF object files (pkg/ebpf/programs/bin/*.o)"
 	@echo "  make test        - Run all tests"
 	@echo "  make unit-test   - Run unit tests only"
-	@echo "  make integration-test - Run integration tests"
+	@echo "  make integration-test - Run root-only eBPF kernel tests (skip unless root + ELFOWL_EBPF_INTEGRATION=1)"
 	@echo "  make clean       - Remove build artifacts"
 	@echo "  make fmt         - Format code"
 	@echo "  make lint        - Run linter"
@@ -38,9 +38,12 @@ unit-test:
 	go test -v -race -coverprofile=coverage.out ./pkg/...
 	@echo "✓ Unit tests passed"
 
+# ANCHOR: Integration test target - Fix: pointed at missing ./test/integration - Nov 29, 2026
+# Kernel eBPF tests live behind the `integration` build tag in pkg/ebpf. They skip
+# cleanly unless run as root with ELFOWL_EBPF_INTEGRATION=1 and built eBPF objects.
 integration-test:
 	@echo "Running integration tests..."
-	go test -v -race ./test/integration/...
+	go test -v -race -tags integration ./pkg/ebpf/...
 	@echo "✓ Integration tests passed"
 
 clean:
@@ -63,9 +66,14 @@ run: build
 	@echo "Running elf-owl..."
 	./elf-owl
 
+# ANCHOR: Docker build args - Feature: version info in container image - Nov 29, 2026
+# Passes the same version metadata as `make build`; .git is not in the build context.
 docker:
 	@echo "Building Docker image..."
-	docker build -t elf-owl:$(VERSION) -f Dockerfile .
+	docker build -t elf-owl:$(VERSION) -f Dockerfile \
+		--build-arg VERSION=$(VERSION) \
+		--build-arg GIT_COMMIT=$(GIT_COMMIT) \
+		--build-arg "BUILD_TIME=$(BUILD_TIME)" .
 	@echo "✓ Docker image created: elf-owl:$(VERSION)"
 
 mod-tidy:

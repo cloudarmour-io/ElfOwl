@@ -23,15 +23,15 @@ import (
 
 	// ANCHOR: cilium/ebpf monitors for production-grade eBPF support - Dec 27, 2025
 	// Provides better performance, maintenance, and ecosystem integration than goBPF
-	"github.com/udyansh/elf-owl/pkg/ebpf"
+	"github.com/cloudarmour-io/ElfOwl/pkg/ebpf"
 
-	"github.com/udyansh/elf-owl/pkg/api"
-	"github.com/udyansh/elf-owl/pkg/enrichment"
-	"github.com/udyansh/elf-owl/pkg/evidence"
-	"github.com/udyansh/elf-owl/pkg/kubernetes"
-	"github.com/udyansh/elf-owl/pkg/logger"
-	"github.com/udyansh/elf-owl/pkg/metrics"
-	"github.com/udyansh/elf-owl/pkg/rules"
+	"github.com/cloudarmour-io/ElfOwl/pkg/api"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/evidence"
+	"github.com/cloudarmour-io/ElfOwl/pkg/kubernetes"
+	"github.com/cloudarmour-io/ElfOwl/pkg/logger"
+	"github.com/cloudarmour-io/ElfOwl/pkg/metrics"
+	"github.com/cloudarmour-io/ElfOwl/pkg/rules"
 )
 
 // EnrichmentProvider defines the enricher methods used by agent handlers.
@@ -101,7 +101,7 @@ type Agent struct {
 	// Stop() waits for all of them to exit before calling WebhookPusher.Stop(), guaranteeing
 	// no Send() call races with the pusher's drain loop.
 	// cancelProducers is called in Stop() to signal the compliance watcher (ctx-driven) to exit.
-	producerWg     sync.WaitGroup
+	producerWg      sync.WaitGroup
 	cancelProducers context.CancelFunc
 
 	// ANCHOR: Mutex-protected counters for goroutine safety - Dec 26, 2025
@@ -114,21 +114,21 @@ type Agent struct {
 
 // HealthStatus represents the agent's health status
 type HealthStatus struct {
-	AgentVersion     string          `json:"agent_version"`
-	Uptime           time.Duration   `json:"uptime"`
-	Monitors         map[string]bool `json:"monitors"`
-	EventsProcessed  int64           `json:"events_processed"`
-	ViolationsFound  int64           `json:"violations_found"`
-	BufferedEvents   int             `json:"buffered_events"`
-	OldestBufferedEventAge time.Duration `json:"oldest_buffered_event_age"`
-	LastPushTime     time.Time       `json:"last_push_time"`
-	LastPushAttempt  time.Time       `json:"last_push_attempt"`
-	PushSuccessCount int64           `json:"push_success_count"`
-	PushFailureCount int64           `json:"push_failure_count"`
-	ConsecutivePushFailures int64    `json:"consecutive_push_failures"`
-	Ready            bool            `json:"ready"`
-	Reasons          []string        `json:"reasons,omitempty"`
-	Status           string          `json:"status"`
+	AgentVersion            string          `json:"agent_version"`
+	Uptime                  time.Duration   `json:"uptime"`
+	Monitors                map[string]bool `json:"monitors"`
+	EventsProcessed         int64           `json:"events_processed"`
+	ViolationsFound         int64           `json:"violations_found"`
+	BufferedEvents          int             `json:"buffered_events"`
+	OldestBufferedEventAge  time.Duration   `json:"oldest_buffered_event_age"`
+	LastPushTime            time.Time       `json:"last_push_time"`
+	LastPushAttempt         time.Time       `json:"last_push_attempt"`
+	PushSuccessCount        int64           `json:"push_success_count"`
+	PushFailureCount        int64           `json:"push_failure_count"`
+	ConsecutivePushFailures int64           `json:"consecutive_push_failures"`
+	Ready                   bool            `json:"ready"`
+	Reasons                 []string        `json:"reasons,omitempty"`
+	Status                  string          `json:"status"`
 }
 
 // NewAgent creates a new agent instance with all components
@@ -417,10 +417,10 @@ func (a *Agent) Start(ctx context.Context) error {
 		if a.Config.Agent.EBPF.Capability.Enabled && collection.Capability != nil {
 			a.CapabilityMonitor = ebpf.NewCapabilityMonitor(collection.Capability, a.Logger)
 		}
-			if a.Config.Agent.EBPF.TLS.Enabled && collection.TLS != nil {
-				a.TLSMonitor = ebpf.NewTLSMonitor(collection.TLS, a.Logger, a.Config.Agent.EBPF.TLS.BufferSize)
-			}
+		if a.Config.Agent.EBPF.TLS.Enabled && collection.TLS != nil {
+			a.TLSMonitor = ebpf.NewTLSMonitor(collection.TLS, a.Logger, a.Config.Agent.EBPF.TLS.BufferSize)
 		}
+	}
 
 	// ANCHOR: Start all cilium/ebpf monitors with context - Dec 27, 2025
 	// Each monitor manages its own lifecycle via context cancellation
@@ -900,59 +900,59 @@ func (a *Agent) pushEvents(ctx context.Context) {
 
 	for {
 		select {
-			case <-ticker.C:
-				// Check if buffer is ready to flush
-				if a.EventBuffer.IsFull() || a.EventBuffer.IsStale() {
-					bufferedEvents := a.EventBuffer.Flush()
-					if len(bufferedEvents) > 0 {
-						if a.Config.Agent.OWL.Push.DryRun {
-							a.Logger.Info("dry-run: would push events",
-								zap.Int("count", len(bufferedEvents)),
-							)
-						} else {
-							startedAt := time.Now()
-							if err := a.APIClient.PushWithRetry(ctx, bufferedEvents); err != nil {
-								a.EventBuffer.RequeueFront(bufferedEvents)
-								a.MetricsRegistry.RecordPushFailure()
-								a.Logger.Error("failed to push events", zap.Error(err))
-							} else {
-								if err := a.EventBuffer.Ack(bufferedEvents); err != nil {
-									a.EventBuffer.RequeueFront(bufferedEvents)
-									a.MetricsRegistry.RecordPushFailure()
-									a.Logger.Error("failed to ack pushed events", zap.Error(err))
-									continue
-								}
-								a.MetricsRegistry.RecordPushSuccess()
-								a.MetricsRegistry.RecordPushLatency(time.Since(startedAt).Seconds())
-							}
-						}
-					}
-				}
-
-			case <-a.done:
-				// Final flush on shutdown
+		case <-ticker.C:
+			// Check if buffer is ready to flush
+			if a.EventBuffer.IsFull() || a.EventBuffer.IsStale() {
 				bufferedEvents := a.EventBuffer.Flush()
 				if len(bufferedEvents) > 0 {
-					shutdownCtx, cancel := context.WithTimeout(context.Background(), a.Config.Agent.OWL.Retry.MaxBackoff+a.Config.Agent.OWL.Push.BatchTimeout)
-					startedAt := time.Now()
-					err := a.APIClient.PushWithRetry(shutdownCtx, bufferedEvents)
-					cancel()
-					if err != nil {
-						a.EventBuffer.RequeueFront(bufferedEvents)
-						a.MetricsRegistry.RecordPushFailure()
-						a.Logger.Error("failed to push events on shutdown", zap.Error(err))
+					if a.Config.Agent.OWL.Push.DryRun {
+						a.Logger.Info("dry-run: would push events",
+							zap.Int("count", len(bufferedEvents)),
+						)
 					} else {
-						if err := a.EventBuffer.Ack(bufferedEvents); err != nil {
+						startedAt := time.Now()
+						if err := a.APIClient.PushWithRetry(ctx, bufferedEvents); err != nil {
 							a.EventBuffer.RequeueFront(bufferedEvents)
 							a.MetricsRegistry.RecordPushFailure()
-							a.Logger.Error("failed to ack pushed events on shutdown", zap.Error(err))
-							return
+							a.Logger.Error("failed to push events", zap.Error(err))
+						} else {
+							if err := a.EventBuffer.Ack(bufferedEvents); err != nil {
+								a.EventBuffer.RequeueFront(bufferedEvents)
+								a.MetricsRegistry.RecordPushFailure()
+								a.Logger.Error("failed to ack pushed events", zap.Error(err))
+								continue
+							}
+							a.MetricsRegistry.RecordPushSuccess()
+							a.MetricsRegistry.RecordPushLatency(time.Since(startedAt).Seconds())
 						}
-						a.MetricsRegistry.RecordPushSuccess()
-						a.MetricsRegistry.RecordPushLatency(time.Since(startedAt).Seconds())
 					}
 				}
-				return
+			}
+
+		case <-a.done:
+			// Final flush on shutdown
+			bufferedEvents := a.EventBuffer.Flush()
+			if len(bufferedEvents) > 0 {
+				shutdownCtx, cancel := context.WithTimeout(context.Background(), a.Config.Agent.OWL.Retry.MaxBackoff+a.Config.Agent.OWL.Push.BatchTimeout)
+				startedAt := time.Now()
+				err := a.APIClient.PushWithRetry(shutdownCtx, bufferedEvents)
+				cancel()
+				if err != nil {
+					a.EventBuffer.RequeueFront(bufferedEvents)
+					a.MetricsRegistry.RecordPushFailure()
+					a.Logger.Error("failed to push events on shutdown", zap.Error(err))
+				} else {
+					if err := a.EventBuffer.Ack(bufferedEvents); err != nil {
+						a.EventBuffer.RequeueFront(bufferedEvents)
+						a.MetricsRegistry.RecordPushFailure()
+						a.Logger.Error("failed to ack pushed events on shutdown", zap.Error(err))
+						return
+					}
+					a.MetricsRegistry.RecordPushSuccess()
+					a.MetricsRegistry.RecordPushLatency(time.Since(startedAt).Seconds())
+				}
+			}
+			return
 
 		case <-ctx.Done():
 			return

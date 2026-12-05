@@ -1,4 +1,4 @@
-module github.com/udyansh/elf-owl
+module github.com/cloudarmour-io/ElfOwl
 
 go 1.25.0
 

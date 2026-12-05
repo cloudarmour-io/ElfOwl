@@ -19,8 +19,8 @@ import (
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/agent"
-	"github.com/udyansh/elf-owl/pkg/logger"
+	"github.com/cloudarmour-io/ElfOwl/pkg/agent"
+	"github.com/cloudarmour-io/ElfOwl/pkg/logger"
 )
 
 var (

@@ -51,7 +51,7 @@ func TestMonitorInitialization(t *testing.T) {
 	}
 
 	for _, mon := range monitors {
-		t.Run(mon.name + " initialization", func(t *testing.T) {
+		t.Run(mon.name+" initialization", func(t *testing.T) {
 			if mon.monitor == nil {
 				t.Fatal("expected non-nil monitor")
 			}
@@ -72,11 +72,10 @@ func TestMonitorNilProgramSetHandling(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for nil ProgramSet")
 		}
-		// Note: monitor sets started=true before checking programSet,
-		// so Stop() succeeds even though Start failed
-		err = monitor.Stop()
-		if err != nil {
-			t.Fatalf("stop failed: %v", err)
+		// ANCHOR: Failed Start leaves monitor stopped - Fix: Start/Stop race - Nov 29, 2026
+		// Start rejects a nil ProgramSet before marking the monitor started, so Stop reports "not started".
+		if err = monitor.Stop(); err == nil {
+			t.Fatal("expected Stop to fail after a failed Start")
 		}
 	})
 
@@ -87,11 +86,10 @@ func TestMonitorNilProgramSetHandling(t *testing.T) {
 		if err == nil {
 			t.Fatal("expected error for nil ProgramSet")
 		}
-		// Note: monitor sets started=true before checking programSet,
-		// so Stop() succeeds even though Start failed
-		err = monitor.Stop()
-		if err != nil {
-			t.Fatalf("stop failed: %v", err)
+		// ANCHOR: Failed Start leaves monitor stopped - Fix: Start/Stop race - Nov 29, 2026
+		// Start rejects a nil ProgramSet before marking the monitor started, so Stop reports "not started".
+		if err = monitor.Stop(); err == nil {
+			t.Fatal("expected Stop to fail after a failed Start")
 		}
 	})
 }
@@ -379,7 +377,7 @@ func TestMonitorErrorRecovery(t *testing.T) {
 	defer monitor.Stop()
 
 	// Inject error into reader
-	mockReader.readError = ErrSimulated
+	mockReader.SetReadError(ErrSimulated)
 
 	// Monitor should keep running despite read errors
 	time.Sleep(100 * time.Millisecond)
@@ -389,7 +387,7 @@ func TestMonitorErrorRecovery(t *testing.T) {
 	}
 
 	// Clear error
-	mockReader.readError = nil
+	mockReader.SetReadError(nil)
 
 	// Monitor should continue normally
 	time.Sleep(50 * time.Millisecond)

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 // ANCHOR: Process Monitor eBPF Program - Mar 25, 2026
 // Restores execve + execveat coverage using syscalls tracepoints.
 
@@ -76,4 +77,7 @@ int process_execveat(void *ctx)
 	return emit_exec_event(ctx);
 }
 
-char LICENSE[] SEC("license") = "GPL";
+// ANCHOR: eBPF program license - Licensing: dual GPL-2.0/BSD-2-Clause - Dec 6, 2026
+// "Dual BSD/GPL" matches the SPDX header; the kernel treats it as GPL-compatible,
+// so GPL-only BPF helpers stay available.
+char LICENSE[] SEC("license") = "Dual BSD/GPL";

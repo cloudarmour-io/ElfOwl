@@ -1,0 +1,9 @@
+# Allow-list: send only what the image build needs.
+*
+!go.mod
+!go.sum
+!cmd/
+!pkg/
+
+# Locally built eBPF objects are rebuilt inside the image.
+pkg/ebpf/programs/bin/*.o

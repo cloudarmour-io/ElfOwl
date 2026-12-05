@@ -15,7 +15,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // NetworkMonitor monitors network connections via eBPF tracepoint
@@ -75,19 +75,21 @@ func (nm *NetworkMonitor) protocolAllowed(protocol string) bool {
 
 // Start begins monitoring network connection events
 func (nm *NetworkMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	nm.mu.Lock()
 	if nm.started {
 		nm.mu.Unlock()
 		return fmt.Errorf("network monitor already started")
 	}
-	nm.started = true
-	nm.mu.Unlock()
-
 	if nm.programSet == nil {
+		nm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
-
+	nm.started = true
 	nm.wg.Add(1)
+	nm.mu.Unlock()
 	go nm.eventLoop(ctx)
 
 	nm.logger.Info("network monitor started")

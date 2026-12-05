@@ -11,7 +11,7 @@ nodeName: ""  # Defaults to spec.nodeName via fieldRef
 
 # Owl SaaS API endpoint
 owl:
-  endpoint: "https://api.owl-platform.com"
+  endpoint: "https://owl-saas.example.com"
   # Secret name containing key "api-token"
   apiTokenSecret: "elf-owl-api-token"
   signingKeySecret: "elf-owl-signing-key"
