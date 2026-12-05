@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 // ANCHOR: Capability Monitor eBPF Program - Mar 25, 2026
 // Restores capability-check telemetry with syscall attribution.
 
@@ -91,4 +92,7 @@ int capability_monitor(struct bpf_raw_tracepoint_args *ctx)
 	return emit_capability_event(ctx, pid, cap, 1, syscall_id);
 }
 
-char LICENSE[] SEC("license") = "GPL";
+// ANCHOR: eBPF program license - Licensing: dual GPL-2.0/BSD-2-Clause - Dec 6, 2026
+// "Dual BSD/GPL" matches the SPDX header; the kernel treats it as GPL-compatible,
+// so GPL-only BPF helpers stay available.
+char LICENSE[] SEC("license") = "Dual BSD/GPL";

@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 // ANCHOR: TLS ClientHello Monitor - Apr 26, 2026
 // Captures outbound TLS ClientHello bytes from syscall write/send paths for JA3 parsing.
 
@@ -378,4 +379,7 @@ int tls_sendmsg_monitor(struct sys_enter_sendmsg_ctx *ctx)
 	return 0;
 }
 
-char LICENSE[] SEC("license") = "GPL";
+// ANCHOR: eBPF program license - Licensing: dual GPL-2.0/BSD-2-Clause - Dec 6, 2026
+// "Dual BSD/GPL" matches the SPDX header; the kernel treats it as GPL-compatible,
+// so GPL-only BPF helpers stay available.
+char LICENSE[] SEC("license") = "Dual BSD/GPL";

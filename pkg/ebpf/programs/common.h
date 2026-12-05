@@ -1,3 +1,4 @@
+// SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
 // ANCHOR: Shared eBPF CO-RE helpers - Feature: libbpf migration - Mar 24, 2026
 // Common includes, syscall IDs, and task metadata helpers shared across eBPF modules.
 
