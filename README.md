@@ -476,7 +476,12 @@ scripts/check-logs.sh --name elf-owl-dev --type startup --lines 120
 
 ## License
 
-[Elastic License 2.0](LICENSE)
+elf-owl uses two licenses:
+
+- **Go code and everything else**: [GNU General Public License v3.0](LICENSE).
+- **eBPF programs** in [`pkg/ebpf/programs/`](pkg/ebpf/programs/): dual-licensed under [GPL-2.0-only](LICENSES/GPL-2.0-only.txt) **or** [BSD-2-Clause](LICENSES/BSD-2-Clause.txt), at your option. GPL-2.0 matches the Linux kernel they run in; BSD-2-Clause allows the compiled objects to be embedded in the GPL-3.0 binary.
+
+Each eBPF source file carries an `SPDX-License-Identifier` header.
 
 ## Support
 

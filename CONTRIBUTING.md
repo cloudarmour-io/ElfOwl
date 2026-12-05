@@ -100,4 +100,4 @@ For pull requests:
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the project's [LICENSE](LICENSE).
+By contributing, you agree that your contributions are licensed under the project's [LICENSE](LICENSE) (GPL-3.0). Contributions to the eBPF programs in `pkg/ebpf/programs/` are licensed under `GPL-2.0-only OR BSD-2-Clause`; keep the `SPDX-License-Identifier` header at the top of those files and use `SEC("license") = "Dual BSD/GPL"` in new programs. See the License section of the README.
