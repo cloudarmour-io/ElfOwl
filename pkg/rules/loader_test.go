@@ -523,7 +523,7 @@ func TestLoadRulesFromConfigMapBasics(t *testing.T) {
 			}
 
 			// Use default data key "rules.yaml" for these tests
-		_, err := LoadRulesFromConfigMap(ctx, clientset, tt.configMapName, tt.configMapNamespace, "rules.yaml")
+			_, err := LoadRulesFromConfigMap(ctx, clientset, tt.configMapName, tt.configMapNamespace, "rules.yaml")
 
 			if tt.shouldFail {
 				if err == nil {

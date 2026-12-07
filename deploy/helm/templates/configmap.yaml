@@ -72,7 +72,9 @@ data:
         log_violations: true
 
       owl_api:
-        endpoint: {{ .Values.owl.endpoint | quote }}
+        {{- /* ANCHOR: Required Owl endpoint - Fix: install pushing to a placeholder host - Dec 8, 2026
+        Rendering fails until owl.endpoint is set, instead of retrying pushes to a host that does not exist. */}}
+        endpoint: {{ required "owl.endpoint is required: set it to your Owl API URL, e.g. --set owl.endpoint=https://owl.example.internal" .Values.owl.endpoint | quote }}
         auth:
           method: "jwt"
           token_path: "/var/run/secrets/owl-api-token/api-token"

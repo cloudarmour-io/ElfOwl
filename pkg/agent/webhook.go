@@ -23,8 +23,8 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
-	"github.com/udyansh/elf-owl/pkg/rules"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/rules"
 )
 
 // EventType identifies the kind of security event in a WebhookEvent payload.
@@ -77,23 +77,23 @@ type WorkloadMeta struct {
 
 // SecurityPosture consolidates all security context flags into one queryable object.
 type SecurityPosture struct {
-	Privileged                 bool   `json:"privileged"`
-	RunAsRoot                  bool   `json:"run_as_root"`
-	AllowPrivilegeEscalation   bool   `json:"allow_privilege_escalation"`
-	HostNetwork                bool   `json:"host_network"`
-	HostPID                    bool   `json:"host_pid"`
-	HostIPC                    bool   `json:"host_ipc"`
-	ReadOnlyFilesystem         bool   `json:"read_only_filesystem"`
-	KernelHardening            bool   `json:"kernel_hardening"`
-	SeccompProfile             string `json:"seccomp_profile"`
-	ApparmorProfile            string `json:"apparmor_profile"`
-	RBACLevel                  int    `json:"rbac_level"`
-	RBACEnforced               bool   `json:"rbac_enforced"`
-	AutomountServiceAccountToken bool  `json:"automount_sa_token"`
-	HasNetworkPolicy           bool   `json:"has_network_policy"`
-	ServiceAccountPermissions  int    `json:"service_account_permissions"`
-	ImageSigned                bool   `json:"image_signed"`
-	ImageScanStatus            string `json:"image_scan_status"`
+	Privileged                   bool   `json:"privileged"`
+	RunAsRoot                    bool   `json:"run_as_root"`
+	AllowPrivilegeEscalation     bool   `json:"allow_privilege_escalation"`
+	HostNetwork                  bool   `json:"host_network"`
+	HostPID                      bool   `json:"host_pid"`
+	HostIPC                      bool   `json:"host_ipc"`
+	ReadOnlyFilesystem           bool   `json:"read_only_filesystem"`
+	KernelHardening              bool   `json:"kernel_hardening"`
+	SeccompProfile               string `json:"seccomp_profile"`
+	ApparmorProfile              string `json:"apparmor_profile"`
+	RBACLevel                    int    `json:"rbac_level"`
+	RBACEnforced                 bool   `json:"rbac_enforced"`
+	AutomountServiceAccountToken bool   `json:"automount_sa_token"`
+	HasNetworkPolicy             bool   `json:"has_network_policy"`
+	ServiceAccountPermissions    int    `json:"service_account_permissions"`
+	ImageSigned                  bool   `json:"image_signed"`
+	ImageScanStatus              string `json:"image_scan_status"`
 }
 
 // ProcessDetail carries flat process fields for SQL queries.
@@ -682,14 +682,14 @@ func buildSecurityPosture(event *enrichment.EnrichedEvent) SecurityPosture {
 }
 
 var dangerousCapabilities = map[string]bool{
-	"CAP_SYS_ADMIN":   true,
-	"CAP_NET_ADMIN":   true,
-	"CAP_NET_RAW":     true,
-	"CAP_SYS_PTRACE":  true,
-	"CAP_SYS_MODULE":  true,
+	"CAP_SYS_ADMIN":    true,
+	"CAP_NET_ADMIN":    true,
+	"CAP_NET_RAW":      true,
+	"CAP_SYS_PTRACE":   true,
+	"CAP_SYS_MODULE":   true,
 	"CAP_DAC_OVERRIDE": true,
-	"CAP_SETUID":      true,
-	"CAP_SETGID":      true,
+	"CAP_SETUID":       true,
+	"CAP_SETGID":       true,
 }
 
 func buildThreatIndicators(event *enrichment.EnrichedEvent) []string {

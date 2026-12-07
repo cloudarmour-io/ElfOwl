@@ -15,7 +15,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // DNSMonitor monitors DNS queries via eBPF tracepoint
@@ -27,6 +27,7 @@ type DNSMonitor struct {
 	stopChan   chan struct{}
 	wg         sync.WaitGroup
 	started    bool
+	stopped    bool // set by Stop; a stopped monitor cannot be restarted
 	mu         sync.Mutex
 }
 
@@ -42,19 +43,25 @@ func NewDNSMonitor(programSet *ProgramSet, logger *zap.Logger) *DNSMonitor {
 
 // Start begins monitoring DNS query events
 func (dm *DNSMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	dm.mu.Lock()
 	if dm.started {
 		dm.mu.Unlock()
 		return fmt.Errorf("dns monitor already started")
 	}
-	dm.started = true
-	dm.mu.Unlock()
-
+	if dm.stopped {
+		dm.mu.Unlock()
+		return fmt.Errorf("dns monitor already stopped; create a new monitor")
+	}
 	if dm.programSet == nil {
+		dm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
-
+	dm.started = true
 	dm.wg.Add(1)
+	dm.mu.Unlock()
 	go dm.eventLoop(ctx)
 
 	dm.logger.Info("dns monitor started")
@@ -219,15 +226,20 @@ func (dm *DNSMonitor) EventChan() <-chan *enrichment.EnrichedEvent {
 
 // Stop stops the monitor and waits for goroutine to finish
 func (dm *DNSMonitor) Stop() error {
+	// ANCHOR: Single-use monitor lifecycle - Fix: Start succeeding during a concurrent Stop - Dec 7, 2026
+	// stopped is set and stopChan closed under mu, so a Start racing this Stop is rejected instead of
+	// launching a loop that is immediately stopped. Stop also closes the program set, so a stopped
+	// monitor cannot be restarted; create a new one. This also rules out closing stopChan twice.
 	dm.mu.Lock()
 	if !dm.started {
 		dm.mu.Unlock()
 		return fmt.Errorf("dns monitor not started")
 	}
 	dm.started = false
+	dm.stopped = true
+	close(dm.stopChan)
 	dm.mu.Unlock()
 
-	close(dm.stopChan)
 	dm.wg.Wait()
 
 	if dm.programSet != nil {

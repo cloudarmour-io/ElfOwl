@@ -15,7 +15,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // NetworkMonitor monitors network connections via eBPF tracepoint
@@ -27,6 +27,7 @@ type NetworkMonitor struct {
 	stopChan   chan struct{}
 	wg         sync.WaitGroup
 	started    bool
+	stopped    bool // set by Stop; a stopped monitor cannot be restarted
 	mu         sync.Mutex
 	// ANCHOR: early protocol filter in eventLoop - Feature: network protocol filter - May 1, 2026
 	// Filter is evaluated before the event enters eventChan so blocked protocols
@@ -75,19 +76,25 @@ func (nm *NetworkMonitor) protocolAllowed(protocol string) bool {
 
 // Start begins monitoring network connection events
 func (nm *NetworkMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	nm.mu.Lock()
 	if nm.started {
 		nm.mu.Unlock()
 		return fmt.Errorf("network monitor already started")
 	}
-	nm.started = true
-	nm.mu.Unlock()
-
+	if nm.stopped {
+		nm.mu.Unlock()
+		return fmt.Errorf("network monitor already stopped; create a new monitor")
+	}
 	if nm.programSet == nil {
+		nm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
-
+	nm.started = true
 	nm.wg.Add(1)
+	nm.mu.Unlock()
 	go nm.eventLoop(ctx)
 
 	nm.logger.Info("network monitor started")
@@ -253,15 +260,20 @@ func (nm *NetworkMonitor) EventChan() <-chan *enrichment.EnrichedEvent {
 
 // Stop stops the monitor and waits for goroutine to finish
 func (nm *NetworkMonitor) Stop() error {
+	// ANCHOR: Single-use monitor lifecycle - Fix: Start succeeding during a concurrent Stop - Dec 7, 2026
+	// stopped is set and stopChan closed under mu, so a Start racing this Stop is rejected instead of
+	// launching a loop that is immediately stopped. Stop also closes the program set, so a stopped
+	// monitor cannot be restarted; create a new one. This also rules out closing stopChan twice.
 	nm.mu.Lock()
 	if !nm.started {
 		nm.mu.Unlock()
 		return fmt.Errorf("network monitor not started")
 	}
 	nm.started = false
+	nm.stopped = true
+	close(nm.stopChan)
 	nm.mu.Unlock()
 
-	close(nm.stopChan)
 	nm.wg.Wait()
 
 	if nm.programSet != nil {

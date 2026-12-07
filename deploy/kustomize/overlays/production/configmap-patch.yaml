@@ -56,7 +56,9 @@ data:
           dir: "/var/lib/elf-owl/queue"
 
       owl_api:
-        endpoint: "https://api.owl-platform.com"
+        # REQUIRED: replace with your Owl API endpoint. This placeholder does not resolve,
+        # and push is enabled, so the agent retries failed pushes until it is changed.
+        endpoint: "https://owl-saas.example.com"
         auth:
           method: "jwt"
           token_path: "/var/run/secrets/owl-api-token/api-token"

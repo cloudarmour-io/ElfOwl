@@ -1,6 +1,8 @@
-# ELF OWL Cheatsheet
+# elf-owl VM Cheatsheet
 
-Quick reference for VM setup, k3s, agent control, log inspection, and test scripts.
+Quick reference for the Multipass VM workflow: VM setup, k3s, agent control, log inspection, test scripts, and Kubernetes filtering checks. To run on a Linux host without a VM, see [SETUP_LINUX.md](SETUP_LINUX.md).
+
+Requires [Multipass](https://multipass.run/) on the host. Replace `elf-owl-dev` with your VM name if different.
 
 ## 1) Defaults and Paths
 
@@ -12,7 +14,7 @@ Agent log in VM:        /var/log/elf-owl/agent.log
 Agent PID file in VM:   /var/run/elf-owl/agent.pid
 ```
 
-## 2) Full Manual Validation Flow (Your Exact 2-Terminal Flow)
+## 2) Full Manual Validation Flow (2 Terminals)
 
 ### 2.1 Host: start agent in debug mode
 
@@ -218,20 +220,123 @@ scripts/check-state.sh --name elf-owl-dev
 scripts/event-summary.sh --name elf-owl-dev
 scripts/check-logs.sh --name elf-owl-dev --type events --lines 300
 scripts/check-event-values.sh --name elf-owl-dev --lines 10
+
+# Full reset, rebuild and event count in one go
+scripts/stop-agent.sh --name elf-owl-dev && \
+scripts/vm-exec.sh --name elf-owl-dev --no-cd -- bash -lc 'sudo truncate -s 0 /var/log/elf-owl/agent.log' && \
+scripts/start-agent.sh --name elf-owl-dev --log-level debug --sync --rebuild && \
+sleep 3 && scripts/event-summary.sh --name elf-owl-dev
+
+# Save the agent log to the host
+multipass exec elf-owl-dev -- sudo cat /var/log/elf-owl/agent.log > elf-owl-agent-$(date +%Y%m%d-%H%M%S).log
 ```
 
+## 7) Kubernetes Filtering Checks
 
-## Delete instances
+Verifies how `kubernetes_only` treats host versus pod events. Assumes the agent is running in the VM with debug logging and writing to `/var/log/elf-owl/agent.log`.
+
+With `logging.level: debug`, the logger uses zap's plain-text development format, not JSON, so pipe through `grep`, not `jq fromjson`.
+
+### Terminal A: watch filtering decisions
+
+```bash
+sudo tail -F -n0 /var/log/elf-owl/agent.log | grep --line-buffered -E \
+  'file event sent|discarded host file event: no pod context|processing host file event \(kubernetes_only disabled\)|discarded file event: K8s lookup failed and kubernetes_only=true'
+```
+
+Metrics snapshot (take one before and after each test):
+
+```bash
+curl -s http://127.0.0.1:9090/metrics | grep -E \
+  'elf_owl_(events_processed_total|host_events_discarded_total|k8s_lookup_failed_discards_total|enrichment_errors_total)'
+```
+
+### Terminal B: trigger events
+
+**A) Host file event**
+
+```bash
+echo "k8-filter-host-$(date +%s)" > /tmp/owl-host.txt
+cat /tmp/owl-host.txt > /dev/null
+chmod 600 /tmp/owl-host.txt
+rm -f /tmp/owl-host.txt
+```
+
+- `kubernetes_only=true` → `file event sent`, then `discarded host file event: no pod context`
+- `kubernetes_only=false` → `file event sent`, then `processing host file event (kubernetes_only disabled)`
+
+**B) Pod file event**
+
+```bash
+sudo k3s kubectl run owl-filter-test --image=busybox:1.36 --restart=Never --command -- sh -c 'sleep 600'
+sudo k3s kubectl wait --for=condition=Ready pod/owl-filter-test --timeout=90s
+sudo k3s kubectl exec owl-filter-test -- sh -c 'echo pod-test > /tmp/p && cat /tmp/p > /dev/null && rm -f /tmp/p'
+sudo k3s kubectl delete pod owl-filter-test --force --grace-period=0
+```
+
+Expected: `file event sent` and no host-discard line for that event.
+
+**C) Fail-closed on Kubernetes API errors (`kubernetes_only=true`)**
+
+```bash
+sudo systemctl stop k3s
+echo "k8-down-test" > /tmp/owl-k8s-down.txt
+rm -f /tmp/owl-k8s-down.txt
+sudo systemctl start k3s
+```
+
+Expected: `discarded file event: K8s lookup failed and kubernetes_only=true`, and both `elf_owl_k8s_lookup_failed_discards_total` and `elf_owl_enrichment_errors_total` increase.
+
+### Switch `kubernetes_only` inside the VM
+
+```bash
+# set OWL_KUBERNETES_ONLY=false or true
+sudo pkill -x elf-owl || true
+sudo bash -lc 'cd /home/ubuntu/work/owl-agent && env KUBECONFIG=/home/ubuntu/.kube/config OWL_K8S_IN_CLUSTER=false OWL_LOG_LEVEL=debug OWL_KUBERNETES_ONLY=false nohup ./elf-owl > /var/log/elf-owl/agent.log 2>&1 < /dev/null & echo $! > /var/run/elf-owl/agent.pid'
+```
+
+### Filtering tips
+
+- Nothing appears? Confirm the agent was started with `OWL_LOG_LEVEL=debug` and that you're tailing the log in the same VM.
+- Use the write/chmod/unlink triggers above. File hooks are `openat`, `write`, `pwrite64`, `chmod`, `fchmodat`, and `unlinkat` (no `openat2`), so a plain `cat /etc/passwd` may not show up.
+
+## 8) Troubleshooting
+
+### Agent won't start
+
+```bash
+scripts/check-logs.sh --name elf-owl-dev --type startup --lines 120
+multipass exec elf-owl-dev -- ls -lah /home/ubuntu/work/owl-agent/elf-owl     # binary built?
+
+# Rebuild and run in the foreground to see errors directly
+scripts/vm-exec.sh --name elf-owl-dev -- bash -lc 'go build -o elf-owl ./cmd/elf-owl && sudo ./elf-owl'
+```
+
+### No events captured
+
+```bash
+multipass exec elf-owl-dev -- sudo bpftool prog list | head -20    # programs loaded?
+multipass exec elf-owl-dev -- ls /sys/kernel/btf/vmlinux           # kernel BTF present?
+multipass exec elf-owl-dev -- pgrep -a elf-owl                     # agent running?
+multipass exec elf-owl-dev -- sudo systemctl status k3s --no-pager # k3s up (Kubernetes mode)?
+```
+
+### VM slow or unresponsive
+
+```bash
+multipass info elf-owl-dev
+multipass exec elf-owl-dev -- bash -lc 'uptime; free -h; df -h'
+multipass restart elf-owl-dev
+```
+
+## 9) VM Lifecycle
 
 ```sh
-# Stop a specific VM
-multipass stop elf-owl-dev
-
-# Delete a specific VM
-multipass delete elf-owl-dev
-
-# Purge deleted VMs permanently
-multipass purge
+multipass list                     # list VMs
+multipass start elf-owl-dev        # start a stopped VM
+multipass stop elf-owl-dev         # stop a VM
+multipass delete elf-owl-dev       # delete a VM
+multipass purge                    # permanently remove deleted VMs
 
 # Delete all VMs at once
 multipass delete --all

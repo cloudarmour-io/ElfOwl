@@ -59,7 +59,7 @@ spec:
                 fieldRef:
                   fieldPath: spec.nodeName
             - name: OWL_API_ENDPOINT
-              value: {{ .Values.owl.endpoint | quote }}
+              value: {{ required "owl.endpoint is required: set it to your Owl API URL, e.g. --set owl.endpoint=https://owl.example.internal" .Values.owl.endpoint | quote }}
             - name: OWL_JWT_TOKEN
               valueFrom:
                 secretKeyRef:

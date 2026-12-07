@@ -10,17 +10,17 @@ import (
 	"os"
 	"path/filepath"
 
+	"gopkg.in/yaml.v3"
 	metav1 "k8s.io/apimachinery/pkg/apis/meta/v1"
 	"k8s.io/client-go/kubernetes"
-	"gopkg.in/yaml.v3"
 )
 
 // RuleYAML is the YAML representation of a Rule for file-based configuration
 type RuleYAML struct {
-	ControlID  string         `yaml:"controlID"`
-	Title      string         `yaml:"title"`
-	Severity   string         `yaml:"severity"`
-	EventTypes []string       `yaml:"eventTypes"`
+	ControlID  string          `yaml:"controlID"`
+	Title      string          `yaml:"title"`
+	Severity   string          `yaml:"severity"`
+	EventTypes []string        `yaml:"eventTypes"`
 	Conditions []ConditionYAML `yaml:"conditions"`
 }
 

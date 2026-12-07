@@ -9,9 +9,11 @@ image:
 clusterID: "default"
 nodeName: ""  # Defaults to spec.nodeName via fieldRef
 
-# Owl SaaS API endpoint
+# Owl API endpoint that evidence is pushed to.
+# REQUIRED: there is no default; the chart refuses to render until this is set,
+# e.g. --set owl.endpoint=https://owl.example.internal
 owl:
-  endpoint: "https://api.owl-platform.com"
+  endpoint: ""
   # Secret name containing key "api-token"
   apiTokenSecret: "elf-owl-api-token"
   signingKeySecret: "elf-owl-signing-key"

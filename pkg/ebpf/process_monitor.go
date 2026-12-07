@@ -14,7 +14,7 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // ProcessMonitor monitors process execution via eBPF tracepoint
@@ -26,6 +26,7 @@ type ProcessMonitor struct {
 	stopChan   chan struct{}
 	wg         sync.WaitGroup
 	started    bool
+	stopped    bool // set by Stop; a stopped monitor cannot be restarted
 	mu         sync.Mutex
 }
 
@@ -41,19 +42,25 @@ func NewProcessMonitor(programSet *ProgramSet, logger *zap.Logger) *ProcessMonit
 
 // Start begins monitoring process execution events
 func (pm *ProcessMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	pm.mu.Lock()
 	if pm.started {
 		pm.mu.Unlock()
 		return fmt.Errorf("process monitor already started")
 	}
-	pm.started = true
-	pm.mu.Unlock()
-
+	if pm.stopped {
+		pm.mu.Unlock()
+		return fmt.Errorf("process monitor already stopped; create a new monitor")
+	}
 	if pm.programSet == nil {
+		pm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
-
+	pm.started = true
 	pm.wg.Add(1)
+	pm.mu.Unlock()
 	go pm.eventLoop(ctx)
 
 	pm.logger.Info("process monitor started")
@@ -152,15 +159,20 @@ func (pm *ProcessMonitor) EventChan() <-chan *enrichment.EnrichedEvent {
 
 // Stop stops the monitor and waits for goroutine to finish
 func (pm *ProcessMonitor) Stop() error {
+	// ANCHOR: Single-use monitor lifecycle - Fix: Start succeeding during a concurrent Stop - Dec 7, 2026
+	// stopped is set and stopChan closed under mu, so a Start racing this Stop is rejected instead of
+	// launching a loop that is immediately stopped. Stop also closes the program set, so a stopped
+	// monitor cannot be restarted; create a new one. This also rules out closing stopChan twice.
 	pm.mu.Lock()
 	if !pm.started {
 		pm.mu.Unlock()
 		return fmt.Errorf("process monitor not started")
 	}
 	pm.started = false
+	pm.stopped = true
+	close(pm.stopChan)
 	pm.mu.Unlock()
 
-	close(pm.stopChan)
 	pm.wg.Wait()
 
 	if pm.programSet != nil {

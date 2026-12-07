@@ -14,19 +14,20 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // FileMonitor monitors file access via eBPF tracepoint
 // Streams FileAccess events from kernel to enrichment pipeline
 type FileMonitor struct {
-	programSet  *ProgramSet
-	eventChan   chan *enrichment.EnrichedEvent
-	logger      *zap.Logger
-	stopChan    chan struct{}
-	wg          sync.WaitGroup
-	started     bool
-	mu          sync.Mutex
+	programSet *ProgramSet
+	eventChan  chan *enrichment.EnrichedEvent
+	logger     *zap.Logger
+	stopChan   chan struct{}
+	wg         sync.WaitGroup
+	started    bool
+	stopped    bool // set by Stop; a stopped monitor cannot be restarted
+	mu         sync.Mutex
 	// ANCHOR: early path filter in eventLoop - Bug: channel flood when filter runs too late - May 1, 2026
 	// Filter is evaluated before the event enters eventChan so blocked paths never
 	// consume channel capacity. chanSize comes from config buffer_size (not hardcoded).
@@ -73,19 +74,25 @@ func (fm *FileMonitor) filePathAllowed(path string) bool {
 
 // Start begins monitoring file access events
 func (fm *FileMonitor) Start(ctx context.Context) error {
+	// ANCHOR: Monitor Start/Stop synchronization - Fix: data race with concurrent Stop - Nov 29, 2026
+	// wg.Add(1) happens under mu, so a Stop() that sees started=true always waits for the event loop.
+	// A nil programSet is rejected before started is set, so a failed Start leaves the monitor stopped.
 	fm.mu.Lock()
 	if fm.started {
 		fm.mu.Unlock()
 		return fmt.Errorf("file monitor already started")
 	}
-	fm.started = true
-	fm.mu.Unlock()
-
+	if fm.stopped {
+		fm.mu.Unlock()
+		return fmt.Errorf("file monitor already stopped; create a new monitor")
+	}
 	if fm.programSet == nil {
+		fm.mu.Unlock()
 		return fmt.Errorf("program set is nil")
 	}
-
+	fm.started = true
 	fm.wg.Add(1)
+	fm.mu.Unlock()
 	go fm.eventLoop(ctx)
 
 	fm.logger.Info("file monitor started")
@@ -208,15 +215,20 @@ func (fm *FileMonitor) EventChan() <-chan *enrichment.EnrichedEvent {
 
 // Stop stops the monitor and waits for goroutine to finish
 func (fm *FileMonitor) Stop() error {
+	// ANCHOR: Single-use monitor lifecycle - Fix: Start succeeding during a concurrent Stop - Dec 7, 2026
+	// stopped is set and stopChan closed under mu, so a Start racing this Stop is rejected instead of
+	// launching a loop that is immediately stopped. Stop also closes the program set, so a stopped
+	// monitor cannot be restarted; create a new one. This also rules out closing stopChan twice.
 	fm.mu.Lock()
 	if !fm.started {
 		fm.mu.Unlock()
 		return fmt.Errorf("file monitor not started")
 	}
 	fm.started = false
+	fm.stopped = true
+	close(fm.stopChan)
 	fm.mu.Unlock()
 
-	close(fm.stopChan)
 	fm.wg.Wait()
 
 	if fm.programSet != nil {

@@ -7,15 +7,15 @@ import (
 
 	"go.uber.org/zap"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 // MockEnricher implements enrichment.Enricher interface for testing
 type MockEnricher struct {
-	EnrichProcessEventFunc   func(ctx context.Context, rawEvent interface{}) (*enrichment.EnrichedEvent, error)
-	EnrichNetworkEventFunc   func(ctx context.Context, rawEvent interface{}) (*enrichment.EnrichedEvent, error)
-	EnrichDNSEventFunc       func(ctx context.Context, rawEvent interface{}) (*enrichment.EnrichedEvent, error)
-	EnrichFileEventFunc      func(ctx context.Context, rawEvent interface{}) (*enrichment.EnrichedEvent, error)
+	EnrichProcessEventFunc    func(ctx context.Context, rawEvent interface{}) (*enrichment.EnrichedEvent, error)
+	EnrichNetworkEventFunc    func(ctx context.Context, rawEvent interface{}) (*enrichment.EnrichedEvent, error)
+	EnrichDNSEventFunc        func(ctx context.Context, rawEvent interface{}) (*enrichment.EnrichedEvent, error)
+	EnrichFileEventFunc       func(ctx context.Context, rawEvent interface{}) (*enrichment.EnrichedEvent, error)
 	EnrichCapabilityEventFunc func(ctx context.Context, rawEvent interface{}) (*enrichment.EnrichedEvent, error)
 }
 
@@ -69,7 +69,7 @@ func (m *MockMetricsRegistry) RecordEnrichmentError() {
 }
 
 func (m *MockMetricsRegistry) RecordRuleViolation(controlID string) {}
-func (m *MockMetricsRegistry) RecordEventProcessed()               {}
+func (m *MockMetricsRegistry) RecordEventProcessed()                {}
 
 // TestHandlerDiscardWhenKubernetesOnlyTrue validates that events without K8s context are discarded
 // ANCHOR: Handler discard behavior test - Feature: K8s-only filtering validation - Mar 25, 2026
@@ -284,13 +284,13 @@ func TestHandlerProcessesPartialOnK8sAPIErrorWhenNotKubernetesOnly(t *testing.T)
 // Tests all scenarios: pod found, pod missing, API error, with kubernetes_only true/false.
 func TestHandlerBehaviorScenarios(t *testing.T) {
 	tests := []struct {
-		name                string
-		kubernetesOnly      bool
-		enrichmentError     error
-		expectedDiscard     bool
-		expectedProcess     bool
-		expectedMetricCall  string
-		description         string
+		name               string
+		kubernetesOnly     bool
+		enrichmentError    error
+		expectedDiscard    bool
+		expectedProcess    bool
+		expectedMetricCall string
+		description        string
 	}{
 		{
 			name:               "pod_found_k8s_only_true",

@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/udyansh/elf-owl/pkg/enrichment"
+	"github.com/cloudarmour-io/ElfOwl/pkg/enrichment"
 )
 
 func TestBufferEnqueueFlushAndCount(t *testing.T) {

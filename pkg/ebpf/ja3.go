@@ -4,7 +4,7 @@
 
 package ebpf
 
-import "github.com/udyansh/elf-owl/pkg/ja3"
+import "github.com/cloudarmour-io/ElfOwl/pkg/ja3"
 
 // JA3Metadata is an alias for ja3.JA3Metadata.
 type JA3Metadata = ja3.JA3Metadata

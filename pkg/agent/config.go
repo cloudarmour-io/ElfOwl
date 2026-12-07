@@ -14,7 +14,7 @@ import (
 
 	"gopkg.in/yaml.v3"
 
-	"github.com/udyansh/elf-owl/pkg/config"
+	"github.com/cloudarmour-io/ElfOwl/pkg/config"
 )
 
 // ANCHOR: ExpandEnv sentinel scope - Bug #8: blanket ExpandEnv enabled env injection from YAML - Apr 30, 2026
@@ -244,9 +244,9 @@ type MetricsConfig struct {
 
 // HealthConfig defines health check settings
 type HealthConfig struct {
-	Enabled       bool   `yaml:"enabled"`
-	ListenAddress string `yaml:"listen_address"`
-	Path          string `yaml:"path"`
+	Enabled       bool            `yaml:"enabled"`
+	ListenAddress string          `yaml:"listen_address"`
+	Path          string          `yaml:"path"`
 	Readiness     ReadinessConfig `yaml:"readiness"`
 }
 

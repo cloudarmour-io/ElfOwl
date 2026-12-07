@@ -17,5 +17,5 @@
 
 | Package | Role |
 |---|---|
-| [cmd/elf-owl/main.go](../cmd/elf-owl/main.md) | Calls `NewLogger(cfg.LogLevel)` at startup |
+| [cmd/elf-owl/main.go](../../cmd/elf-owl/main.md) | Calls `NewLogger(cfg.LogLevel)` at startup |
 | [pkg/agent/agent.go](../agent/agent.md) | Receives `*zap.Logger`; passes it to monitors and enricher |
