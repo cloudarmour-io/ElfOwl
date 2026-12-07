@@ -25,6 +25,7 @@ type CapabilityMonitor struct {
 	stopChan   chan struct{}
 	wg         sync.WaitGroup
 	started    bool
+	stopped    bool // set by Stop; a stopped monitor cannot be restarted
 	mu         sync.Mutex
 }
 
@@ -47,6 +48,10 @@ func (cm *CapabilityMonitor) Start(ctx context.Context) error {
 	if cm.started {
 		cm.mu.Unlock()
 		return fmt.Errorf("capability monitor already started")
+	}
+	if cm.stopped {
+		cm.mu.Unlock()
+		return fmt.Errorf("capability monitor already stopped; create a new monitor")
 	}
 	if cm.programSet == nil {
 		cm.mu.Unlock()
@@ -211,15 +216,20 @@ func (cm *CapabilityMonitor) EventChan() <-chan *enrichment.EnrichedEvent {
 
 // Stop stops the monitor and waits for goroutine to finish
 func (cm *CapabilityMonitor) Stop() error {
+	// ANCHOR: Single-use monitor lifecycle - Fix: Start succeeding during a concurrent Stop - Dec 7, 2026
+	// stopped is set and stopChan closed under mu, so a Start racing this Stop is rejected instead of
+	// launching a loop that is immediately stopped. Stop also closes the program set, so a stopped
+	// monitor cannot be restarted; create a new one. This also rules out closing stopChan twice.
 	cm.mu.Lock()
 	if !cm.started {
 		cm.mu.Unlock()
 		return fmt.Errorf("capability monitor not started")
 	}
 	cm.started = false
+	cm.stopped = true
+	close(cm.stopChan)
 	cm.mu.Unlock()
 
-	close(cm.stopChan)
 	cm.wg.Wait()
 
 	if cm.programSet != nil {

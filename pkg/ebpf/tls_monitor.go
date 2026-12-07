@@ -34,6 +34,7 @@ type TLSMonitor struct {
 	stopChan   chan struct{}
 	wg         sync.WaitGroup
 	started    bool
+	stopped    bool // set by Stop; a stopped monitor cannot be restarted
 	mu         sync.Mutex
 
 	// ANCHOR: cert cache - Feature: cert_sha256 per-SNI cache - Apr 26, 2026
@@ -67,6 +68,10 @@ func (tm *TLSMonitor) Start(ctx context.Context) error {
 	if tm.started {
 		tm.mu.Unlock()
 		return fmt.Errorf("tls monitor already started")
+	}
+	if tm.stopped {
+		tm.mu.Unlock()
+		return fmt.Errorf("tls monitor already stopped; create a new monitor")
 	}
 	if tm.programSet == nil {
 		tm.mu.Unlock()
@@ -278,14 +283,20 @@ func probeCert(sni string, port uint16) (certSHA256, issuer string, expiry int64
 func (tm *TLSMonitor) EventChan() <-chan *enrichment.EnrichedEvent { return tm.eventChan }
 
 func (tm *TLSMonitor) Stop() error {
+	// ANCHOR: Single-use monitor lifecycle - Fix: Start succeeding during a concurrent Stop - Dec 7, 2026
+	// stopped is set and stopChan closed under mu, so a Start racing this Stop is rejected instead of
+	// launching a loop that is immediately stopped. Stop also closes the program set, so a stopped
+	// monitor cannot be restarted; create a new one. This also rules out closing stopChan twice.
 	tm.mu.Lock()
 	if !tm.started {
 		tm.mu.Unlock()
 		return fmt.Errorf("tls monitor not started")
 	}
 	tm.started = false
-	tm.mu.Unlock()
+	tm.stopped = true
 	close(tm.stopChan)
+	tm.mu.Unlock()
+
 	tm.wg.Wait()
 	return tm.programSet.Close()
 }

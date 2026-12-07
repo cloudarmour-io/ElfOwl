@@ -27,6 +27,7 @@ type NetworkMonitor struct {
 	stopChan   chan struct{}
 	wg         sync.WaitGroup
 	started    bool
+	stopped    bool // set by Stop; a stopped monitor cannot be restarted
 	mu         sync.Mutex
 	// ANCHOR: early protocol filter in eventLoop - Feature: network protocol filter - May 1, 2026
 	// Filter is evaluated before the event enters eventChan so blocked protocols
@@ -82,6 +83,10 @@ func (nm *NetworkMonitor) Start(ctx context.Context) error {
 	if nm.started {
 		nm.mu.Unlock()
 		return fmt.Errorf("network monitor already started")
+	}
+	if nm.stopped {
+		nm.mu.Unlock()
+		return fmt.Errorf("network monitor already stopped; create a new monitor")
 	}
 	if nm.programSet == nil {
 		nm.mu.Unlock()
@@ -255,15 +260,20 @@ func (nm *NetworkMonitor) EventChan() <-chan *enrichment.EnrichedEvent {
 
 // Stop stops the monitor and waits for goroutine to finish
 func (nm *NetworkMonitor) Stop() error {
+	// ANCHOR: Single-use monitor lifecycle - Fix: Start succeeding during a concurrent Stop - Dec 7, 2026
+	// stopped is set and stopChan closed under mu, so a Start racing this Stop is rejected instead of
+	// launching a loop that is immediately stopped. Stop also closes the program set, so a stopped
+	// monitor cannot be restarted; create a new one. This also rules out closing stopChan twice.
 	nm.mu.Lock()
 	if !nm.started {
 		nm.mu.Unlock()
 		return fmt.Errorf("network monitor not started")
 	}
 	nm.started = false
+	nm.stopped = true
+	close(nm.stopChan)
 	nm.mu.Unlock()
 
-	close(nm.stopChan)
 	nm.wg.Wait()
 
 	if nm.programSet != nil {

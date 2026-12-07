@@ -27,6 +27,7 @@ type DNSMonitor struct {
 	stopChan   chan struct{}
 	wg         sync.WaitGroup
 	started    bool
+	stopped    bool // set by Stop; a stopped monitor cannot be restarted
 	mu         sync.Mutex
 }
 
@@ -49,6 +50,10 @@ func (dm *DNSMonitor) Start(ctx context.Context) error {
 	if dm.started {
 		dm.mu.Unlock()
 		return fmt.Errorf("dns monitor already started")
+	}
+	if dm.stopped {
+		dm.mu.Unlock()
+		return fmt.Errorf("dns monitor already stopped; create a new monitor")
 	}
 	if dm.programSet == nil {
 		dm.mu.Unlock()
@@ -221,15 +226,20 @@ func (dm *DNSMonitor) EventChan() <-chan *enrichment.EnrichedEvent {
 
 // Stop stops the monitor and waits for goroutine to finish
 func (dm *DNSMonitor) Stop() error {
+	// ANCHOR: Single-use monitor lifecycle - Fix: Start succeeding during a concurrent Stop - Dec 7, 2026
+	// stopped is set and stopChan closed under mu, so a Start racing this Stop is rejected instead of
+	// launching a loop that is immediately stopped. Stop also closes the program set, so a stopped
+	// monitor cannot be restarted; create a new one. This also rules out closing stopChan twice.
 	dm.mu.Lock()
 	if !dm.started {
 		dm.mu.Unlock()
 		return fmt.Errorf("dns monitor not started")
 	}
 	dm.started = false
+	dm.stopped = true
+	close(dm.stopChan)
 	dm.mu.Unlock()
 
-	close(dm.stopChan)
 	dm.wg.Wait()
 
 	if dm.programSet != nil {

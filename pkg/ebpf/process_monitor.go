@@ -26,6 +26,7 @@ type ProcessMonitor struct {
 	stopChan   chan struct{}
 	wg         sync.WaitGroup
 	started    bool
+	stopped    bool // set by Stop; a stopped monitor cannot be restarted
 	mu         sync.Mutex
 }
 
@@ -48,6 +49,10 @@ func (pm *ProcessMonitor) Start(ctx context.Context) error {
 	if pm.started {
 		pm.mu.Unlock()
 		return fmt.Errorf("process monitor already started")
+	}
+	if pm.stopped {
+		pm.mu.Unlock()
+		return fmt.Errorf("process monitor already stopped; create a new monitor")
 	}
 	if pm.programSet == nil {
 		pm.mu.Unlock()
@@ -154,15 +159,20 @@ func (pm *ProcessMonitor) EventChan() <-chan *enrichment.EnrichedEvent {
 
 // Stop stops the monitor and waits for goroutine to finish
 func (pm *ProcessMonitor) Stop() error {
+	// ANCHOR: Single-use monitor lifecycle - Fix: Start succeeding during a concurrent Stop - Dec 7, 2026
+	// stopped is set and stopChan closed under mu, so a Start racing this Stop is rejected instead of
+	// launching a loop that is immediately stopped. Stop also closes the program set, so a stopped
+	// monitor cannot be restarted; create a new one. This also rules out closing stopChan twice.
 	pm.mu.Lock()
 	if !pm.started {
 		pm.mu.Unlock()
 		return fmt.Errorf("process monitor not started")
 	}
 	pm.started = false
+	pm.stopped = true
+	close(pm.stopChan)
 	pm.mu.Unlock()
 
-	close(pm.stopChan)
 	pm.wg.Wait()
 
 	if pm.programSet != nil {
