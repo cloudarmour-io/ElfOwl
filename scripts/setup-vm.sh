@@ -6,7 +6,7 @@ CPUS="4"
 MEMORY="8G"
 DISK="30G"
 IMAGE="24.04"
-GO_VERSION="1.23.0"
+GO_VERSION="1.25.0"  # keep in sync with the go directive in go.mod
 VM_PROJECT_DIR="/home/ubuntu/work/owl-agent"
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"

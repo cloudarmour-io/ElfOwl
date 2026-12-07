@@ -12,8 +12,6 @@ Helpers for building and testing elf-owl inside a disposable [Multipass](https:/
 
 **In the VM**: nothing to prepare. `setup-vm.sh` installs everything it needs (clang/llvm, libbpf, Go, jq, dnsutils, …) and `setup-k8s-vm.sh` installs k3s. The VM image is Ubuntu 24.04 by default and Go is installed as the `linux-amd64` build.
 
-> **Go version:** `setup-vm.sh` defaults to Go `1.23.0`, but `go.mod` requires a newer release. Pass `--go-version` with the version from `go.mod`, for example `scripts/setup-vm.sh --go-version 1.25.0`.
-
 ## Defaults and overrides
 
 Every script accepts `--help`. Defaults can be changed with flags; there are no environment-variable overrides.
@@ -23,7 +21,7 @@ Every script accepts `--help`. Defaults can be changed with flags; there are no 
 | VM name | `elf-owl-dev` | `--name` (all VM scripts) |
 | Project directory in the VM | `/home/ubuntu/work/owl-agent` | `--project-dir` (`setup-vm`, `start-vm`, `sync-vm-src`, `vm-exec`, `build-ebpf-vm`, `start-agent`, `test-ebpf-kernel`, `test-events`) |
 | VM resources | 4 CPUs, `8G` RAM, `30G` disk, image `24.04` | `--cpus`, `--memory`, `--disk`, `--image` (`setup-vm`) |
-| Go version installed in the VM | `1.23.0` | `--go-version` (`setup-vm`) |
+| Go version installed in the VM | `1.25.0` (matches `go.mod`) | `--go-version` (`setup-vm`) |
 | Kubeconfig written in the VM | `/home/ubuntu/.kube/config` | `--kubeconfig` (`setup-k8s-vm`, `start-agent`, `test-live-events`) |
 | Agent log / PID file in the VM | `/var/log/elf-owl/agent.log`, `/var/run/elf-owl/agent.pid` | Fixed |
 | Agent log level | `info` | `--log-level` (`start-agent`, `test-live-events`) |
@@ -34,7 +32,7 @@ If you change `--name` or `--project-dir`, pass the same values to every script 
 
 ## Recommended Flow
 
-1. `scripts/setup-vm.sh --go-version 1.25.0`
+1. `scripts/setup-vm.sh`
 2. `scripts/start-vm.sh`
 3. `scripts/setup-k8s-vm.sh` (skip for no-Kubernetes testing)
 4. `scripts/test-ebpf-kernel.sh --sync --pull`

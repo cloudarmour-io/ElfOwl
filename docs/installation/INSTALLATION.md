@@ -9,7 +9,7 @@ This guide is synced with current repository scripts, paths, and runtime flags.
 ### Host requirements
 
 - Linux kernel with eBPF support (5.8+ recommended).
-- Go 1.23.x for local builds.
+- Go 1.25 or newer for local builds (see `go.mod`).
 - For VM workflow: Multipass installed on host.
 
 ### Repository layout assumptions
