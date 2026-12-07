@@ -91,7 +91,7 @@ Run (example, no-K8s mode):
 sudo env \
   OWL_CLUSTER_ID=standalone \
   OWL_NODE_NAME="$(hostname)" \
-  OWL_API_ENDPOINT=https://owl-saas.example.com \
+  OWL_API_ENDPOINT=https://<your-owl-api-endpoint> \
   OWL_JWT_TOKEN=YOUR_TOKEN \
   OWL_K8S_IN_CLUSTER=false \
   OWL_KUBERNETES_METADATA=false \
@@ -124,7 +124,7 @@ kubectl create secret generic elf-owl-encryption-key \
 helm upgrade --install elf-owl ./deploy/helm \
   --namespace elf-owl-system \
   --set clusterID=prod-us-east-1 \
-  --set owl.endpoint=https://owl-saas.example.com \
+  --set owl.endpoint=https://<your-owl-api-endpoint> \
   --set owl.apiTokenSecret=elf-owl-api-token
 ```
 
@@ -134,7 +134,7 @@ Helm can also render the three required secrets when you provide the values dire
 helm upgrade --install elf-owl ./deploy/helm \
   --namespace elf-owl-system \
   --set clusterID=prod-us-east-1 \
-  --set owl.endpoint=https://owl-saas.example.com \
+  --set owl.endpoint=https://<your-owl-api-endpoint> \
   --set secrets.create=true \
   --set secrets.apiToken=YOUR_API_TOKEN \
   --set secrets.signingKey="$(openssl rand -base64 32)" \

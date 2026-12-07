@@ -425,7 +425,7 @@ Configuration:
 ```yaml
 owl_api:
   enabled: true
-  endpoint: "https://owl-saas.example.com"
+  endpoint: "https://<your-owl-api-endpoint>"
   cluster_id: "prod-us-east-1"
   auth:
     token: "${OWL_API_TOKEN}"  # Set via environment variable
@@ -466,7 +466,7 @@ agent:
 
 owl_api:
   enabled: true
-  endpoint: "https://owl-saas.example.com"
+  endpoint: "https://<your-owl-api-endpoint>"
 ```
 
 ### Pattern 2: Minimal Footprint

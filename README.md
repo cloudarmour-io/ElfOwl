@@ -207,7 +207,7 @@ kubectl create secret generic elf-owl-encryption-key \
 helm upgrade --install elf-owl ./deploy/helm \
   --namespace elf-owl-system \
   --set clusterID=prod-us-east-1 \
-  --set owl.endpoint=https://owl-saas.example.com \
+  --set owl.endpoint=https://<your-owl-api-endpoint> \
   --set owl.apiTokenSecret=elf-owl-api-token
 ```
 
@@ -217,7 +217,7 @@ If you want Helm to create the secrets directly:
 helm upgrade --install elf-owl ./deploy/helm \
   --namespace elf-owl-system \
   --set clusterID=prod-us-east-1 \
-  --set owl.endpoint=https://owl-saas.example.com \
+  --set owl.endpoint=https://<your-owl-api-endpoint> \
   --set secrets.create=true \
   --set secrets.apiToken=YOUR_API_TOKEN \
   --set secrets.signingKey="$(openssl rand -base64 32)" \
