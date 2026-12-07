@@ -308,7 +308,17 @@ sudo systemctl status elf-owl
 sudo journalctl -u elf-owl -f
 ```
 
-## 11) Troubleshooting
+## 11) TLS-only profile
+
+To test the TLS path without load from the other monitors, use the bundled profile, which disables every monitor except TLS:
+
+```bash
+cp config/elf-owl.tls-only.yaml config/elf-owl.yaml
+make ebpf && make build
+sudo OWL_K8S_IN_CLUSTER=false OWL_KUBERNETES_METADATA=false OWL_KUBERNETES_ONLY=false ./elf-owl
+```
+
+## 12) Troubleshooting
 
 **eBPF programs fail to load**
 
@@ -338,6 +348,13 @@ ss -tlnp | grep -E ':9090|:9091'
 ```
 
 Change `metrics.listen_address` / `health.listen_address` in the config.
+
+**TLS events not appearing**
+
+- Check that `ebpf.tls.enabled` is `true` (the default).
+- Run with `OWL_LOG_LEVEL=debug` and look for `tls event read` or `tls ja3 parsed`.
+- TLS capture needs outbound HTTPS traffic, for example `curl -sk https://example.com`.
+- If `tls.o` is missing, rebuild the eBPF programs with `make ebpf`.
 
 **High memory or lost events**
 
