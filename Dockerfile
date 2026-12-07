@@ -21,11 +21,17 @@ RUN go mod download
 COPY cmd/ cmd/
 COPY pkg/ pkg/
 
-# CO-RE needs vmlinux.h. If pkg/ebpf/programs/vmlinux.h is in the build context it is
-# used as-is; otherwise it is generated from the build host's /sys/kernel/btf/vmlinux.
-# TARGETARCH is set by buildx (amd64 / arm64) and mapped to the BPF target arch.
+# ANCHOR: vmlinux.h as an explicit build input - Fix: image build depended on host sysfs - Dec 8, 2026
+# CO-RE needs vmlinux.h, which comes from a kernel's BTF. A build container can't rely on
+# reading /sys/kernel/btf/vmlinux (BuildKit does not guarantee it), so the header must be
+# in the build context: `make docker` generates it first. TARGETARCH is set by buildx
+# (amd64 / arm64) and mapped to the BPF target arch.
 ARG TARGETARCH=amd64
-RUN case "${TARGETARCH}" in \
+RUN test -s pkg/ebpf/programs/vmlinux.h || { \
+      echo "pkg/ebpf/programs/vmlinux.h is missing from the build context." >&2; \
+      echo "Run 'make docker' (generates it from this machine's kernel BTF) or 'make vmlinux' before 'docker build'." >&2; \
+      exit 1; } \
+ && case "${TARGETARCH}" in \
       amd64) BPF_ARCH=x86 ;; \
       arm64) BPF_ARCH=arm64 ;; \
       *) echo "unsupported TARGETARCH ${TARGETARCH}" >&2; exit 1 ;; \
