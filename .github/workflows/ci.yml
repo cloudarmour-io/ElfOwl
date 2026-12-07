@@ -68,10 +68,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The Dockerfile build stage compiles pkg/ebpf/programs/*.c (vmlinux.h is generated
-      # from the runner's kernel BTF) and the Go binary with the objects embedded.
+      # make docker generates vmlinux.h from the runner's kernel BTF, then the Dockerfile
+      # compiles pkg/ebpf/programs/*.c and the Go binary with the objects embedded.
       - name: Build image
-        run: docker build --tag elf-owl:ci .
+        run: make docker
 
   helm:
     name: Helm lint
