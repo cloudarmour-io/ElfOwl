@@ -259,7 +259,7 @@ elf-owl is a Kubernetes compliance agent that enriches goBPF security events wit
 **Goal:** Document remediation steps for all 48 CIS controls
 
 **File to Create:**
-- [ ] `docs/remediation.md`
+- [ ] `docs/compliance/remediation.md`
   - For each CIS control:
     - What the control checks
     - Why it's important
