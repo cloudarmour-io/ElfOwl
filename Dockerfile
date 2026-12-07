@@ -49,6 +49,12 @@ FROM gcr.io/distroless/static-debian12
 
 COPY --from=build /out/elf-owl /usr/local/bin/elf-owl
 
+# ANCHOR: License texts in the image - Fix: image distributed binaries without license terms - Dec 8, 2026
+# The binary is GPL-3.0 and embeds eBPF objects licensed GPL-2.0-only OR BSD-2-Clause,
+# so ship both sets of terms alongside it.
+COPY LICENSE /usr/share/licenses/elf-owl/LICENSE
+COPY LICENSES/ /usr/share/licenses/elf-owl/LICENSES/
+
 WORKDIR /
 EXPOSE 9090 9091
 ENTRYPOINT ["/usr/local/bin/elf-owl"]

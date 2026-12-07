@@ -4,6 +4,8 @@
 !go.sum
 !cmd/
 !pkg/
+!LICENSE
+!LICENSES/
 
 # Locally built eBPF objects are rebuilt inside the image.
 pkg/ebpf/programs/bin/*.o
