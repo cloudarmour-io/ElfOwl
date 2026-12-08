@@ -1,0 +1,28 @@
+#!/sbin/openrc-run
+
+# ANCHOR: ElfOwl OpenRC service - Feature: Devuan native package
+description="ElfOwl read-only Kubernetes compliance agent"
+
+command="/usr/bin/elf-owl"
+command_background=true
+pidfile="/run/${RC_SVCNAME}.pid"
+output_log="/var/log/elf-owl/agent.log"
+error_log="/var/log/elf-owl/agent.log"
+
+# Values from /etc/conf.d/elf-owl are passed to the agent when configured.
+export OWL_CLUSTER_ID OWL_NODE_NAME OWL_API_ENDPOINT OWL_JWT_TOKEN OWL_LOG_LEVEL
+export OWL_K8S_IN_CLUSTER OWL_KUBERNETES_METADATA OWL_KUBERNETES_ONLY
+export ELF_OWL_SIGNING_KEY ELF_OWL_ENCRYPTION_KEY
+
+depend() {
+	use net
+}
+
+start_pre() {
+	checkpath --directory --mode 0750 /var/lib/elf-owl/queue
+	checkpath --directory --mode 0750 /var/log/elf-owl
+	if [ ! -r /etc/elf-owl/elf-owl.yaml ]; then
+		eerror "Missing /etc/elf-owl/elf-owl.yaml"
+		return 1
+	fi
+}

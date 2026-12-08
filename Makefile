@@ -1,4 +1,4 @@
-.PHONY: help build ebpf test clean fmt lint run docker vmlinux
+.PHONY: help build ebpf test clean fmt lint run docker vmlinux deb deb-clean
 
 VERSION ?= 0.1.0
 BUILD_TIME := $(shell date -u '+%Y-%m-%d %H:%M:%S')
@@ -16,6 +16,8 @@ help:
 	@echo "  make lint        - Run linter"
 	@echo "  make run         - Run agent locally"
 	@echo "  make docker      - Build Docker image"
+	@echo "  make deb         - Build a native Devuan/OpenRC .deb package"
+	@echo "  make deb-clean   - Remove generated .deb packages"
 
 build:
 	@echo "Building elf-owl v$(VERSION)..."
@@ -91,6 +93,13 @@ docker: $(VMLINUX_H)
 		--build-arg GIT_COMMIT=$(GIT_COMMIT) \
 		--build-arg "BUILD_TIME=$(BUILD_TIME)" .
 	@echo "✓ Docker image created: elf-owl:$(VERSION)"
+
+# ANCHOR: Devuan binary package target - Feature: native OpenRC .deb packaging
+deb:
+	VERSION=$(VERSION) ./packaging/devuan/build-deb.sh
+
+deb-clean:
+	rm -f dist/elf-owl_*.deb
 
 mod-tidy:
 	@echo "Tidying Go modules..."

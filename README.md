@@ -46,6 +46,7 @@ Health is served on `:9091/health` and Prometheus metrics on `:9090/metrics`.
 | Topic | Where |
 |---|---|
 | Host setup, configuration and environment variables | [docs/runbooks/SETUP_LINUX.md](docs/runbooks/SETUP_LINUX.md) |
+| Devuan installation with OpenRC and troubleshooting | [docs/runbooks/DEVUAN_OPENRC.md](docs/runbooks/DEVUAN_OPENRC.md) |
 | Installing with Helm or kustomize | [docs/installation/INSTALLATION.md](docs/installation/INSTALLATION.md) |
 | Usage and configuration guide | [docs/usage/USAGE.md](docs/usage/USAGE.md) |
 | Outbound webhook | [docs/usage/WEBHOOK.md](docs/usage/WEBHOOK.md) |
