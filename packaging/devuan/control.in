@@ -1,0 +1,11 @@
+Package: elf-owl
+Version: @VERSION@
+Section: admin
+Priority: optional
+Architecture: @ARCH@
+Depends: openrc, ca-certificates
+Maintainer: ElfOwl maintainers
+Description: read-only Kubernetes and host compliance evidence agent
+ ElfOwl observes host activity with eBPF, adds optional Kubernetes context,
+ evaluates CIS controls, and buffers signed/encrypted evidence for outbound
+ delivery. It does not enforce policies or block activity.

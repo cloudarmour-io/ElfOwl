@@ -1,0 +1,33 @@
+# Host-mode starter configuration for the Devuan/OpenRC package.
+# Set OWL_API_ENDPOINT in /etc/conf.d/elf-owl and enable push only after configuring it.
+agent:
+  cluster_id: "standalone"
+  logging:
+    level: "info"
+    format: "json"
+    output: "stdout"
+
+  kubernetes:
+    in_cluster: false
+
+  rules:
+    file_path: "/usr/share/elf-owl/cis-controls.yaml"
+
+  enrichment:
+    kubernetes_metadata: false
+    kubernetes_only: false
+
+  evidence:
+    queue:
+      enabled: true
+      dir: "/var/lib/elf-owl/queue"
+
+  owl_api:
+    # Required by config validation. Configure OWL_API_ENDPOINT in /etc/conf.d/elf-owl.
+    endpoint: "https://owl-saas.example.com"
+    auth:
+      method: "jwt"
+      token_path: "/etc/elf-owl/api-token"
+    push:
+      enabled: false
+      dry_run: false
